@@ -56,7 +56,7 @@ export default async function EditorCotizacion({ params }: PageProps<"/cotizacio
 
       <Tarjeta titulo="Servicios" className="mb-4">
         <div className="-mx-5 -mt-5 overflow-x-auto">
-          <table className="w-full min-w-[860px] text-sm">
+          <table className="w-full min-w-[1040px] text-sm">
             <thead className="bg-stone-50 text-left text-xs uppercase tracking-wide text-stone-500">
               <tr>
                 <th className="px-3 py-2 font-medium">Tipo</th>
@@ -75,9 +75,9 @@ export default async function EditorCotizacion({ params }: PageProps<"/cotizacio
                 const fid = `s-${s.id}`;
                 return (
                   <tr key={s.id}>
-                    <td className="px-2 py-1.5"><select form={fid} name="tipo" defaultValue={s.tipo} disabled={!editable} className={celda}>{Object.entries(ETIQUETAS.tipo_servicio).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></td>
-                    <td className="px-2 py-1.5"><input form={fid} name="descripcion" defaultValue={s.descripcion} required disabled={!editable} className={celda} /></td>
-                    <td className="px-2 py-1.5"><select form={fid} name="proveedor_id" defaultValue={s.proveedor_id ?? ""} disabled={!editable} className={celda}><option value="">—</option>{opcionesProv.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></td>
+                    <td className="px-2 py-1.5 min-w-[7.5rem]"><select form={fid} name="tipo" defaultValue={s.tipo} disabled={!editable} className={celda}>{Object.entries(ETIQUETAS.tipo_servicio).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></td>
+                    <td className="px-2 py-1.5 min-w-[14rem]"><input form={fid} name="descripcion" defaultValue={s.descripcion} required disabled={!editable} className={celda} /></td>
+                    <td className="px-2 py-1.5 min-w-[9rem]"><select form={fid} name="proveedor_id" defaultValue={s.proveedor_id ?? ""} disabled={!editable} className={celda}><option value="">—</option>{opcionesProv.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></td>
                     <td className="px-2 py-1.5"><input form={fid} name="fecha" type="date" defaultValue={s.fecha ?? ""} disabled={!editable} className={celda} /></td>
                     <td className="px-2 py-1.5"><input form={fid} name="cantidad" type="number" step="any" min="0.01" defaultValue={s.cantidad} disabled={!editable} className={celda} /></td>
                     <td className="px-2 py-1.5"><input form={fid} name="costo_unitario" type="number" step="0.01" min="0" defaultValue={s.costo_unitario} disabled={!editable} className={celda} /></td>

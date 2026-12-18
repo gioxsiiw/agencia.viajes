@@ -3,6 +3,7 @@ import { Navegacion } from "@/components/navegacion";
 import { requerirSesion } from "@/lib/sesion";
 import { ETIQUETAS } from "@/lib/formato";
 import { cerrarSesion } from "../(acceso)/acciones";
+import { modoDemo } from "@/lib/demo/cliente";
 
 export default async function LayoutSistema({ children }: { children: React.ReactNode }) {
   const { perfil } = await requerirSesion();
@@ -23,6 +24,11 @@ export default async function LayoutSistema({ children }: { children: React.Reac
         </div>
       </aside>
       <main className="min-w-0 flex-1 p-4 md:p-8">
+        {modoDemo() && (
+          <div className="no-imprimir mx-auto mb-4 max-w-6xl rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">
+            <b>Modo demostración:</b> datos de ejemplo guardados en memoria. Puedes crear y editar todo; se reinicia al apagar el servidor.
+          </div>
+        )}
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
     </div>

@@ -48,7 +48,7 @@ export default async function DetalleExpediente({ params }: PageProps<"/expedien
 
       <Tarjeta titulo="Reservas con proveedores" className="mb-4">
         <div className="-mx-5 -mt-5 overflow-x-auto">
-          <table className="w-full min-w-[960px] text-sm">
+          <table className="w-full min-w-[1100px] text-sm">
             <thead className="bg-stone-50 text-left text-xs uppercase tracking-wide text-stone-500">
               <tr>
                 <th className="px-3 py-2 font-medium">Servicio</th><th className="px-3 py-2 font-medium">Proveedor</th><th className="px-3 py-2 font-medium">Localizador</th>
@@ -63,9 +63,9 @@ export default async function DetalleExpediente({ params }: PageProps<"/expedien
                 return (
                   <tr key={r.id} className={r.estado === "cancelada" ? "opacity-50" : ""}>
                     <td className="px-3 py-1.5"><div className="font-medium">{r.descripcion}</div><div className="text-xs text-stone-500">{ETIQUETAS.tipo_servicio[r.tipo as keyof typeof ETIQUETAS.tipo_servicio]}</div></td>
-                    <td className="px-2 py-1.5"><select form={fid} name="proveedor_id" defaultValue={r.proveedor_id ?? ""} className={celda}><option value="">—</option>{opcionesProv.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></td>
+                    <td className="px-2 py-1.5 min-w-[9rem]"><select form={fid} name="proveedor_id" defaultValue={r.proveedor_id ?? ""} className={celda}><option value="">—</option>{opcionesProv.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></td>
                     <td className="px-2 py-1.5"><input form={fid} name="localizador" defaultValue={r.localizador ?? ""} placeholder="ABC123" className={celda} /></td>
-                    <td className="px-2 py-1.5"><select form={fid} name="estado" defaultValue={r.estado} className={celda}>{Object.entries(ETIQUETAS.estado_reserva).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></td>
+                    <td className="px-2 py-1.5 min-w-[8.5rem]"><select form={fid} name="estado" defaultValue={r.estado} className={celda}>{Object.entries(ETIQUETAS.estado_reserva).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></td>
                     <td className="px-2 py-1.5"><input form={fid} name="costo" type="number" step="0.01" min="0" defaultValue={r.costo} className={celda} /></td>
                     <td className="px-2 py-1.5"><input form={fid} name="fecha_servicio" type="date" defaultValue={r.fecha_servicio ?? ""} className={celda} /></td>
                     <td className="px-2 py-1.5"><input form={fid} name="fecha_limite_pago" type="date" defaultValue={r.fecha_limite_pago ?? ""} className={`${celda} ${vencida ? "text-red-700 font-medium" : ""}`} /></td>
@@ -109,7 +109,7 @@ export default async function DetalleExpediente({ params }: PageProps<"/expedien
           {esDuena ? (
             <form action={registrarPagoProveedor.bind(null, id)} className="mt-4 grid items-end gap-2 border-t border-stone-100 pt-4 sm:grid-cols-2">
               <Selector etiqueta="Reserva" name="reserva_id" required className="sm:col-span-2"
-                opciones={(reservas ?? []).filter((r) => r.estado !== "cancelada").map((r): [string, string] => [r.id, `${r.descripcion}${r.proveedor_nombre ? " · " + r.proveedor_nombre : ""} (por pagar ${dinero(r.saldo)})`])} />
+                opciones={(reservas ?? []).filter((r) => r.estado !== "cancelada" && Number(r.saldo) > 0).map((r): [string, string] => [r.id, `${r.descripcion}${r.proveedor_nombre ? " · " + r.proveedor_nombre : ""} (por pagar ${dinero(r.saldo)})`])} />
               <Campo etiqueta="Monto" name="monto" type="number" step="0.01" min="0.01" required />
               <Campo etiqueta="Fecha" name="fecha" type="date" defaultValue={hoy} />
               <Selector etiqueta="Método" name="metodo" opciones={ETIQUETAS.metodo_pago} defaultValue="transferencia" />

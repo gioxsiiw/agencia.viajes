@@ -6,17 +6,27 @@ Sistema web para administrar una agencia de viajes: clientes, cotizaciones, expe
 - **Base de datos y acceso:** Supabase (PostgreSQL, Auth y Row Level Security por agencia)
 - **Moneda:** pesos mexicanos (MXN)
 
-## Correrlo en tu computadora
+## Verlo ya (modo demo, sin Supabase)
 
 Necesitas [Node.js 20 o más nuevo](https://nodejs.org).
 
 ```bash
 npm install
+npm run dev
+```
+
+Abre http://localhost:3000. Si no hay archivo `.env.local`, la app arranca en **modo demostración**:
+entra directo como la dueña de "Viajes Horizonte" con clientes, cotizaciones, expedientes y pagos de ejemplo.
+Puedes crear y editar todo; los datos viven en memoria y se reinician al apagar el servidor.
+
+## Con base de datos real (Supabase)
+
+```bash
 cp .env.example .env.local   # y pon la URL y la llave publicable de Supabase
 npm run dev
 ```
 
-Abre http://localhost:3000, crea la cuenta de la agencia en **Crear cuenta** y listo.
+Crea la cuenta de la agencia en **Crear cuenta** y listo.
 
 ## Base de datos
 

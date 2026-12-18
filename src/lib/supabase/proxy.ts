@@ -1,9 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { modoDemo } from "@/lib/demo/cliente";
 
 const RUTAS_PUBLICAS = ["/login", "/registro", "/recuperar", "/auth"];
 
 export async function actualizarSesion(request: NextRequest) {
+  if (modoDemo()) return NextResponse.next({ request });
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
