@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Agencia de Viajes
 
-## Getting Started
+Sistema web para administrar una agencia de viajes: clientes, cotizaciones, expedientes, reservas, pagos y tablero de la dueña.
 
-First, run the development server:
+- **App:** Next.js 16 + TypeScript + Tailwind CSS
+- **Base de datos y acceso:** Supabase (PostgreSQL, Auth y Row Level Security por agencia)
+- **Moneda:** pesos mexicanos (MXN)
+
+## Correrlo en tu computadora
+
+Necesitas [Node.js 20 o más nuevo](https://nodejs.org).
 
 ```bash
+npm install
+cp .env.example .env.local   # y pon la URL y la llave publicable de Supabase
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre http://localhost:3000, crea la cuenta de la agencia en **Crear cuenta** y listo.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Base de datos
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+El esquema está en `supabase/migrations/0001_esquema.sql`. Se aplica una vez en el proyecto de Supabase
+(SQL Editor > pegar y ejecutar). Crea las 12 tablas, las reglas de acceso por agencia, los folios
+(COT-0001, EXP-0001) y las funciones para aceptar y duplicar cotizaciones.
 
-## Learn More
+- Quien crea la cuenta queda como **dueña** de una agencia nueva.
+- Todos los registros llevan `agencia_id`; un usuario solo ve los datos de su agencia.
+- Los saldos, márgenes y utilidades se calculan en las vistas `v_cotizaciones`, `v_expedientes` y `v_reservas`.
 
-To learn more about Next.js, take a look at the following resources:
+## Flujo de una venta
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Clientes:** se registra al cliente y sus pasajeros (con pasaporte y vencimiento).
+2. **Cotizaciones:** se arma con renglones de servicio (costo y precio); el margen se calcula solo. Se puede duplicar como nueva versión e imprimir para el cliente.
+3. **Cliente aceptó:** crea el expediente con una reserva por cada servicio.
+4. **Expediente:** se confirma cada reserva (proveedor, localizador, fecha límite de pago) y se registran pagos del cliente y a proveedores.
+5. **Tablero:** ventas del mes, cotizaciones abiertas, cobros pendientes, salidas próximas y pagos a proveedores que vencen.
