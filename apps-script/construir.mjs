@@ -34,6 +34,7 @@ window.google = { script: { run: corredor(function (p) { return api(p); }) } };
 </script>
 `;
 const demo = interfaz.replace("<title>Agencia de viajes</title>", `<title>Demo del sistema de agencia</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${Buffer.from(leer("icono/favicon.svg")).toString("base64")}">
 <meta name="claude:search" content="Demostración de un sistema para administrar una agencia de viajes: tablero, clientes, cotizaciones con margen, expedientes, reservas, pagos y proveedores. Se puede crear y editar todo con datos de ejemplo; nada se guarda.">`)
   .replace("<script>", () => motor + "<script>")
   .replace('<div id="app">', '<div class="no-imprimir" style="background:#fef3c7;color:#713f12;padding:7px 16px;text-align:center;font-size:13px">Demostración: puedes crear y editar todo. Nada se guarda en Google y se reinicia al actualizar la página.</div>\n<div id="app">');

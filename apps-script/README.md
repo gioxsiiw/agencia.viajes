@@ -18,6 +18,8 @@ Para actualizar: pega el código nuevo en el mismo proyecto y usa **Administrar 
 - `src/interfaz.html`: el armazón, la comunicación con el servidor y la navegación. `construir.mjs` le mete dentro las tres piezas siguientes. Carga los datos una vez y cada guardado devuelve solo lo que cambió, para no releer las hojas en cada clic.
 - `src/pantallas.js`: cada pantalla y los cálculos que muestran (por atender, revisión del viaje, calendario).
 - `src/estilos.css`: colores, letras y acomodo en computadora, celular e impresión.
+- `src/controles.js`: listas con búsqueda, calendario, montos y cantidades. El campo original sigue en el formulario, invisible, y guarda el valor.
+- `icono/`: el favicon. Google lo pide como dirección pública de una imagen, por eso `FAVICON_` en `servidor.js` apunta al archivo en GitHub; si el repositorio se vuelve privado, hay que ponerlo en otro lugar público.
 - `src/escenas.js`: el cartel, el color y la clave de aeropuerto de cada destino. Para sumar un destino, agrega su palabra a `CLASES_DESTINO` y su clave a `CLAVES`.
 - `src/ejemplo.js`: datos de ejemplo.
 - `construir.mjs`: junta todo en `dist/Codigo.gs` y arma `dist/demo.html`.

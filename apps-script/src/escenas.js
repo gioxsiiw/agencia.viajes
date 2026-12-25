@@ -50,3 +50,5 @@ function claveDestino(destino) {
 }
 /** Etiqueta de equipaje con la clave del destino. */
 function etiqueta(destino, clase) { return '<span class="tag ' + (clase || '') + '" style="' + tinta(destino) + '" aria-hidden="true">' + (claveDestino(destino) || icono('vuelo')) + '</span>'; }
+/** Marca del sistema: la etiqueta de equipaje con su eco. Es el mismo dibujo de icono/favicon.svg. */
+var SELLO = '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-38 32 32)" stroke-linejoin="round"><path d="M12 32L21 21H51V43H21z" fill="#ff7bb5" stroke="#ff7bb5" stroke-width="19"/><path d="M12 32L21 21H51V43H21z" fill="#d4006a" stroke="#d4006a" stroke-width="10"/><path d="M12 32L21 21H51V43H21z" fill="#ffc21a" stroke="#ffc21a" stroke-width="2"/><circle cx="23" cy="32" r="3.8" fill="#d4006a"/></g></svg>';

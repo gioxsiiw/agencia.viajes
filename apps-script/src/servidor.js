@@ -43,10 +43,15 @@ var OPCIONES_ = {
 
 // ===== Entradas públicas =====
 
+var FAVICON_ = 'https://raw.githubusercontent.com/gioxsiiw/agencia.viajes/5452efb702af6f4572b46c285893f7648b15553c/apps-script/icono/favicon.png';
+
 function doGet() {
-  return HtmlService.createHtmlOutput(INTERFAZ_)
+  var pagina = HtmlService.createHtmlOutput(INTERFAZ_)
     .setTitle('Agencia de viajes')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  // Google solo acepta el ícono de la pestaña como dirección pública de una imagen. Si un día no responde, el sistema abre igual.
+  try { pagina.setFaviconUrl(FAVICON_); } catch (e) {}
+  return pagina;
 }
 
 /** Única puerta de datos. Recibe {token, accion, datos} y devuelve texto JSON. */

@@ -83,7 +83,7 @@ function crearGoogle(opciones) {
       computeHmacSha256Signature: function (t, k) { return mezclar(k + '|' + t); },
       formatDate: function (d, zona) { return new Intl.DateTimeFormat('en-CA', { timeZone: zona, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); }
     },
-    HtmlService: { createHtmlOutput: function (h) { var s = { html: h, setTitle: function () { return s; }, addMetaTag: function () { return s; } }; return s; } }
+    HtmlService: { createHtmlOutput: function (h) { var s = { html: h, setTitle: function () { return s; }, addMetaTag: function () { return s; }, setFaviconUrl: function (u) { if (!/^https:.*\.png$/.test(u)) throw new Error('Tipo de imagen no admitido'); s.favicon = u; return s; } }; return s; } }
   };
 }
 

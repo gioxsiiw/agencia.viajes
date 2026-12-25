@@ -5,6 +5,7 @@ var ICO = {
   pagos: 'M3 6h18v12H3zM12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M6.500 12h.01M17.500 12h.01', proveedores: 'M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2',
   vuelo: 'M10.500 13.500L3 11l1.500-1.500 7 .5L16 5.500c1-1 3-1.500 3.500-1s0 2.500-1 3.500L14 12.500l.5 7L13 21l-2.500-7.500zM10.500 13.500L6 18M3.500 17L7 20.500', hotel: 'M3 19V6M3 16h18v3M21 16v-3a3 3 0 0 0-3-3h-7v6M7 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4',
   traslado: 'M4 16V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10zM4 11h16M7 16v3M17 16v3M8 13.500h.01M16 13.500h.01', tour: 'M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5', seguro: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4',
+  flecha: 'M6 9l6 6 6-6', calendario: 'M4 6h16v14H4zM4 10.500h16M8 3v5M16 3v5', atras: 'M15 5l-7 7 7 7', adelante: 'M9 5l7 7-7 7',
   otro: 'M12 4l2.300 5 5.700.6-4.200 3.800 1.200 5.600-5-2.900L7 19l1.200-5.600L4 9.600 9.700 9z', alerta: 'M12 4L2.500 20h19zM12 10v4M12 17h.01', reloj: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2', bien: 'M5 13l4 4L19 7', punto: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18',
   buscar: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4', mas: 'M12 5v14M5 12h14', pasaporte: 'M6 3h12v18H6zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6M9 17h6', pastel: 'M4 20h16v-8H4zM4 15c2 2 3 2 4 0 1 2 3 2 4 0 1 2 3 2 4 0 1 2 2 2 4 0M12 12V8M12 5v.01',
   sube: 'M4 17l6-6 4 4 6-8M15 7h5v5', chat: 'M4 20l1.500-4A8 8 0 1 1 8 18.500z', tel: 'M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1', correo: 'M3 6h18v12H3zM3 7l9 7 9-7'
@@ -16,7 +17,7 @@ function insignia(tipo, v) { return '<span class="insignia i-' + esc(v) + '">' +
 function opciones(lista, valor, vacio) {
   var pares = Array.isArray(lista) ? lista : Object.keys(lista).map(function (k) { return [k, lista[k]]; });
   return (vacio !== undefined ? '<option value="">' + esc(vacio) + '</option>' : '') + pares.map(function (p) {
-    return '<option value="' + esc(p[0]) + '"' + (p[0] === valor ? ' selected' : '') + '>' + esc(p[1]) + '</option>';
+    return '<option value="' + esc(p[0]) + '"' + (p[2] ? ' data-detalle="' + esc(p[2]) + '"' : '') + (p[0] === valor ? ' selected' : '') + '>' + esc(p[1]) + '</option>';
   }).join('');
 }
 function campo(etq, nombre, valor, extra, clase) {
@@ -49,7 +50,7 @@ function cifra(titulo, valor, detalle, ruta, color) {
   var d = '<b class="' + (color || '') + '">' + String(valor).replace(/\.00$/, '') + '</b><span>' + titulo + '</span>' + (detalle ? '<small>' + detalle + '</small>' : '');
   return ruta ? ir(ruta, d, 'cifra') : '<div class="cifra">' + d + '</div>';
 }
-function proveedores() { return tabla('proveedores').slice().sort(por('nombre')).map(function (p) { return [p.id, p.nombre]; }); }
+function proveedores() { return tabla('proveedores').slice().sort(por('nombre')).map(function (p) { return [p.id, p.nombre, ETQ.tipo_proveedor[p.tipo]]; }); }
 function pct(a, b) { return b > 0 ? Math.max(0, Math.min(100, Math.round(a / b * 100))) : 0; }
 function corto(n) { n = Number(n) || 0; return n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + ' M' : n >= 1000 ? '$' + Math.round(n / 1000) + ' mil' : '$' + Math.round(n); }
 function pista(p) { return '<span class="pista"><i class="' + (p >= 100 ? 'lista-ok' : '') + '" style="width:' + p + '%"></i></span>'; }
@@ -244,7 +245,7 @@ var PANTALLAS = {
   },
 
   'cotizacion-nueva': function (cliente) {
-    var cl = tabla('clientes').slice().sort(por('nombre')).map(function (c) { return [c.id, c.nombre]; });
+    var cl = tabla('clientes').slice().sort(por('nombre')).map(function (c) { return [c.id, c.nombre, c.telefono || c.correo]; });
     if (!cl.length) return encabezado('Nueva cotización') + tarjeta('Primero registra un cliente', '<p style="margin-bottom:12px">Cada cotización es para un cliente.</p>' + ir('cliente-nuevo', icono('mas') + 'Nuevo cliente', 'boton'));
     return encabezado('Nueva cotización', 'Después agregas los vuelos, hoteles y demás servicios.') + '<div style="max-width:800px">' + tarjeta('Datos del viaje',
       forma('cot-nueva', 'crearCotizacion', {}, 3, selector('Cliente', 'cliente_id', cl, cliente, 'Elige un cliente', 'todo', 'required') + camposViaje({ adultos: 2, menores: 0, vigencia: hoy(7) }) + enviar('Crear y agregar servicios'), 'data-despues="cotizacion"')) + '</div>';
@@ -368,7 +369,9 @@ var PANTALLAS = {
     var entra = tabla('pagos_cliente').filter(dentro).sort(por('fecha', true)), sale = tabla('pagos_proveedor').filter(dentro).sort(por('fecha', true)), cobrar = porCobrar(), te = suma(entra, m), ts = suma(sale, m);
     var meses = ultimosMeses(6), en = function (t) { return meses.map(function (x) { return suma(tabla(t).filter(function (y) { return String(y.fecha).slice(0, 7) === x.clave; }), m); }); }, a = en('pagos_cliente'), b = en('pagos_proveedor'), met = {};
     entra.forEach(function (x) { met[x.metodo] = (met[x.metodo] || 0) + x.monto; });
-    return encabezado('Pagos', 'Lo que entra de clientes y lo que sale a proveedores', '<label>Desde <input type="date" class="suelto" data-periodo="desde" value="' + esc(p.desde) + '"></label><label>Hasta <input type="date" class="suelto" data-periodo="hasta" value="' + esc(p.hasta) + '"></label>') +
+    var h = hoy(), mes = h.slice(0, 8) + '01', antes = masDias(mes, -1), rangos = [['Este mes', mes, h], ['Mes pasado', antes.slice(0, 8) + '01', antes], ['Últimos 90 días', hoy(-89), h], ['Este año', h.slice(0, 5) + '01-01', h]];
+    return encabezado('Pagos', 'Lo que entra de clientes y lo que sale a proveedores') +
+      '<div class="filtros periodo">' + rangos.map(function (r) { return '<button type="button" class="ficha" data-desde="' + r[1] + '" data-hasta="' + r[2] + '" aria-pressed="' + (p.desde === r[1] && p.hasta === r[2]) + '">' + r[0] + '</button>'; }).join('') + '<span class="acciones empuja"><label>Desde <input type="date" class="suelto" data-periodo="desde" value="' + esc(p.desde) + '"></label><label>Hasta <input type="date" class="suelto" data-periodo="hasta" value="' + esc(p.hasta) + '"></label></span></div>' +
       '<div class="cifras">' + cifra('Entró de clientes', dinero(te), plural(entra.length, 'pago', 'pagos') + ' en el periodo', '', 'verde') + cifra('Salió a proveedores', dinero(ts), plural(sale.length, 'pago', 'pagos') + ' en el periodo') + cifra('Diferencia', dinero(te - ts), te >= ts ? 'Entró más de lo que salió' : 'Salió más de lo que entró', '', te < ts ? 'rojo' : '') + cifra('Por cobrar', dinero(suma(cobrar, function (e) { return e.saldo; })), 'de todos los viajes') + '</div>' +
       '<div class="rejilla r32 par separa">' + tarjeta('Entradas y salidas', columnasMes(meses, [{ nombre: 'Entró', valores: a }, { nombre: 'Salió', valores: b }], meses.map(function (x, i) { return x.largo + '\nEntró ' + dinero(a[i]) + '\nSalió ' + dinero(b[i]); })), '', false, '<span class="leyenda"><span><i></i>Entró</span><span><i class="dos"></i>Salió</span></span>') +
       tarjeta('Cómo pagan los clientes', tendidas(Object.keys(met).map(function (k) { return [ETQ.metodo_pago[k], met[k], dinero(met[k])]; }).sort(function (x, y) { return y[1] - x[1]; }), 'Sin pagos en el periodo.')) + '</div>' +

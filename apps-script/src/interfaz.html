@@ -160,6 +160,7 @@ function guardar(accion, datos, formaId) {
 
 /*[escenas.js]*/
 /*[pantallas.js]*/
+/*[controles.js]*/
 
 // ===== Dibujo y navegación =====
 var ruta = 'tablero', sucias = {};
@@ -173,12 +174,13 @@ function pantallaEntrada(aviso) {
 }
 
 function dibujar(olvidar) {
+  cerrarPanel();
   if (olvidar) delete sucias[olvidar];
   var partes = ruta.split('/'), nombre = PANTALLAS[partes[0]] ? partes[0] : 'tablero', agencia = uno('agencia', 'agencia') || {};
   var activo = { cliente: 'clientes', 'cliente-nuevo': 'clientes', cotizacion: 'cotizaciones', 'cotizacion-nueva': 'cotizaciones', imprimir: 'cotizaciones', expediente: 'expedientes' }[nombre] || nombre;
   var menuAntes = $('.menu'), corrido = menuAntes ? menuAntes.scrollLeft : 0;
   var urgentes = porHacer().filter(function (x) { return x.n === 1; }).length;
-  $('#app').innerHTML = '<div class="marco"><header class="cabeza"><div class="marca">' + esc(agencia.nombre) + '</div><div class="busca">' + icono('buscar') + '<input type="search" id="hallar" autocomplete="off" aria-label="Buscar en todo el sistema" placeholder="Buscar cliente, destino, folio o localizador"><div class="hallados" hidden></div></div>' +
+  $('#app').innerHTML = '<div class="marco"><header class="cabeza"><div class="marca">' + SELLO + '<span>' + esc(agencia.nombre) + '</span>' + '</div><div class="busca">' + icono('buscar') + '<input type="search" id="hallar" autocomplete="off" aria-label="Buscar en todo el sistema" placeholder="Buscar cliente, destino, folio o localizador"><div class="hallados" hidden></div></div>' +
     '<div class="yo"><span>' + esc(YO.nombre) + '</span> ' + ir('cuenta', 'Cuenta', '', nombre === 'cuenta' ? 'aria-current="page"' : '') + (token ? ' <button type="button" class="liga" data-salir>Salir</button>' : '') + '</div><nav class="menu" aria-label="Secciones">' +
     MENU.map(function (m) { return '<a href="#' + m[0] + '" data-ir="' + m[0] + '"' + (activo === m[0] ? ' aria-current="page"' : '') + '>' + m[1] + (m[0] === 'tablero' && urgentes ? '<em title="Asuntos urgentes">' + urgentes + '</em>' : '') + '</a>'; }).join('') + '</nav><div class="atajos">' + ir('cliente-nuevo', 'Nuevo cliente') + ir('cotizacion-nueva', icono('mas') + 'Cotizar', 'boton') + '</div></header><div>' +
     (INFO.ejemplo && !window.DEMOSTRACION ? '<div class="aviso no-imprimir">Estás viendo datos de ejemplo.' + (YO.rol === 'duena' ? ' Puedes quitarlos en ' + ir('cuenta', 'Cuenta') + '.' : '') + '</div>' : '') + '<main class="contenido">' + PANTALLAS[nombre](partes[1]) + '</main></div></div>';
@@ -191,6 +193,7 @@ function dibujar(olvidar) {
     Object.keys(sucias[id]).forEach(function (n) { if (f.elements[n]) f.elements[n].value = sucias[id][n]; });
     marcar(f);
   });
+  vestir($('#app'));
 }
 function marcar(f) { var fila = f.closest('tr'); if (fila) fila.classList.add('cambiada'); }
 
@@ -218,7 +221,7 @@ function cerrarVentana() { if ($('#ventana').open) $('#ventana').close(); }
 /** Abre un formulario encima de la pantalla. Cerrarla descarta lo escrito ahí. */
 function abrirForma(que) {
   var p = que.split('/'), v = $('#ventana');
-  v.className = 'ancha'; v.innerHTML = VENTANAS[p[0]](p[1]); v.showModal();
+  v.className = 'ancha'; v.innerHTML = VENTANAS[p[0]](p[1]); vestir(v); v.showModal();
   v.onclose = function () { [].forEach.call(v.querySelectorAll('form'), function (f) { delete sucias[f.id]; }); };
 }
 function ventana(html) {
@@ -265,7 +268,7 @@ document.addEventListener('submit', function (ev) {
 });
 
 document.addEventListener('click', function (ev) {
-  var t = ev.target.closest('[data-ir],[data-abrir],[data-cerrar],[data-boton],[data-filtro],[data-salir],[data-imprimir]'); if (!t) return;
+  var t = ev.target.closest('[data-ir],[data-abrir],[data-cerrar],[data-boton],[data-desde],[data-filtro],[data-salir],[data-imprimir]'); if (!t) return;
   if (t.dataset.ir) {
     ev.preventDefault();
     if (t.dataset.ir === 'reservas') filtros.reservas = '';
@@ -274,6 +277,8 @@ document.addEventListener('click', function (ev) {
     abrirForma(t.dataset.abrir);
   } else if (t.hasAttribute('data-cerrar')) {
     cerrarVentana();
+  } else if (t.dataset.desde) {
+    filtros.pagos = { desde: t.dataset.desde, hasta: t.dataset.hasta }; dibujar();
   } else if (t.dataset.filtro) {
     filtros[t.dataset.filtro] = t.dataset.valor; dibujar();
   } else if (t.hasAttribute('data-imprimir')) {
@@ -307,7 +312,11 @@ document.addEventListener('input', function (ev) {
 
 document.addEventListener('change', function (ev) {
   var c = ev.target;
-  if (c.dataset.periodo && c.value) { filtros.pagos[c.dataset.periodo] = c.value; dibujar(); }
+  if (c.dataset.periodo && c.value) {
+    var pp = filtros.pagos; pp[c.dataset.periodo] = c.value;
+    if (pp.desde > pp.hasta) pp.hasta = pp.desde;
+    dibujar();
+  }
   if (c.dataset.viaja) {
     c.disabled = true;
     guardar('ponerPasajeroEnViaje', { expediente_id: c.dataset.exp, pasajero_id: c.dataset.viaja, viaja: c.checked }).then(function (r) { if (r) globo('Guardado'); else c.checked = !c.checked; c.disabled = false; });
