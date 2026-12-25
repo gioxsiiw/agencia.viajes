@@ -174,7 +174,7 @@ test("datos de ejemplo: se cargan una vez y al quitarlos se conserva lo propio",
   s.bien("cargarEjemplo");
   s.mal("cargarEjemplo", {}, /vacío/);
   let d = s.datos();
-  assert.equal(d.expedientes.length, 5);
+  assert.equal(d.expedientes.length, 9);
   for (const e of d.expedientes) {
     const pagado = d.pagos_cliente.filter((p) => p.expediente_id === e.id).reduce((a, p) => a + p.monto, 0);
     assert.ok(pagado <= e.total, `${e.folio} pagado de más`);

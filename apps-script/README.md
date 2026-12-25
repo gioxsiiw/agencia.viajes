@@ -15,7 +15,10 @@ Para actualizar: pega el código nuevo en el mismo proyecto y usa **Administrar 
 ## Cómo funciona
 
 - `src/servidor.js`: reglas, validación, acceso y lectura/escritura de hojas. El navegador solo puede llamar `doGet` y `api`; las funciones que terminan en `_` son privadas.
-- `src/interfaz.html`: las pantallas. Carga los datos una vez y cada guardado devuelve solo lo que cambió, para no releer las hojas en cada clic.
+- `src/interfaz.html`: el armazón, la comunicación con el servidor y la navegación. `construir.mjs` le mete dentro las tres piezas siguientes. Carga los datos una vez y cada guardado devuelve solo lo que cambió, para no releer las hojas en cada clic.
+- `src/pantallas.js`: cada pantalla y los cálculos que muestran (por atender, revisión del viaje, calendario).
+- `src/estilos.css`: colores, letras y acomodo en computadora, celular e impresión.
+- `src/escenas.js`: las ilustraciones según el destino.
 - `src/ejemplo.js`: datos de ejemplo.
 - `construir.mjs`: junta todo en `dist/Codigo.gs` y arma `dist/demo.html`.
 - `instalacion/index.html`: guía con botón de copiar (necesita `dist/Codigo.gs` a un lado como `codigo.txt`).

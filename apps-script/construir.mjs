@@ -3,7 +3,8 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
 const leer = (r) => readFileSync(new URL(r, import.meta.url), "utf8");
-const interfaz = leer("src/interfaz.html");
+// interfaz.html dice dónde va cada parte con marcas como /*[estilos.css]*/
+const interfaz = leer("src/interfaz.html").replace(/\/\*\[([\w.]+)\]\*\//g, (_, archivo) => leer("src/" + archivo).trimEnd());
 const servidor = leer("src/servidor.js") + "\n" + leer("src/ejemplo.js");
 
 const codigo = `// Archivo generado. No lo edites aquí: los cambios se hacen en apps-script/src del repositorio.\n${servidor}

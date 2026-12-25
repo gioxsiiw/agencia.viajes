@@ -4,189 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agencia de viajes</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Overpass:wght@700;800&display=swap">
 <style>
-:root {
-  --m50:#effaf8; --m100:#d7f1ec; --m200:#afe2d9; --m500:#1f9483; --m600:#137869; --m700:#115f54; --m900:#0d3a34;
-  --arena:#f7f5f0; --tinta:#1c1917; --gris:#57534e; --suave:#6b6560; --linea:#e7e5e4; --linea2:#f0eeec; --borde:#d6d3d1;
-  --rojo:#b91c1c; --ambar:#a34a08; --verde:#047857;
-}
-* { box-sizing: border-box; }
-html { color-scheme: light; }
-body { margin: 0; background: var(--arena); color: var(--tinta); font: 14px/1.45 Geist, system-ui, -apple-system, "Segoe UI", sans-serif; }
-h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
-ul { list-style: none; }
-a { color: var(--m700); text-decoration: none; cursor: pointer; }
-a:hover { text-decoration: underline; }
-button, input, select, textarea { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--m500); outline-offset: 2px; }
-[hidden] { display: none !important; }
-
-#app { min-height: 100vh; }
-.marco { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
-.lado { background: var(--m900); color: #fff; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
-.marca { padding: 20px 20px 14px; }
-.marca small { display: block; color: var(--m200); font-size: 12px; }
-.marca b { font-weight: 600; font-size: 17px; overflow-wrap: anywhere; }
-.menu { display: flex; flex-direction: column; gap: 4px; padding: 0 8px; }
-.menu a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; color: var(--m100); white-space: nowrap; }
-.menu a:hover { background: rgba(255,255,255,.1); text-decoration: none; }
-.menu a[aria-current] { background: rgba(255,255,255,.16); color: #fff; font-weight: 500; }
-.menu svg { width: 17px; height: 17px; flex: none; opacity: .85; }
-.yo { margin-top: auto; padding: 14px 20px 18px; border-top: 1px solid rgba(255,255,255,.12); font-size: 13px; }
-.yo a, .yo button { color: var(--m100); }
-.yo small { display: block; color: var(--m200); }
-.contenido { padding: 28px 32px 60px; max-width: 1280px; width: 100%; }
-
-.encabezado { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
-.encabezado h1 { font-size: 24px; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
-.encabezado h1 span { font-size: 16px; font-weight: 400; color: var(--suave); letter-spacing: 0; }
-.encabezado p { color: var(--suave); margin-top: 4px; }
-.acciones { display: flex; flex-wrap: wrap; gap: 8px; }
-
-.boton { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; padding: 8px 14px; font-weight: 500; border: 1px solid transparent; cursor: pointer; background: var(--m600); color: #fff; }
-.boton:hover { background: var(--m700); text-decoration: none; }
-.boton.sec { background: #fff; color: var(--tinta); border-color: var(--borde); }
-.boton.sec:hover { background: #fafaf9; }
-.boton.peligro { background: #fff; color: var(--rojo); border-color: #fecaca; }
-.boton.peligro:hover { background: #fef2f2; }
-.liga { background: none; border: 0; padding: 4px; cursor: pointer; color: var(--m700); font-size: 13px; }
-.liga:hover { text-decoration: underline; }
-.liga.tenue { color: var(--suave); }
-.liga.tenue:hover { color: var(--rojo); }
-button:disabled { opacity: .5; cursor: default; }
-
-.tarjeta { background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: 0 1px 2px rgba(28,25,23,.05); min-width: 0; }
-.tarjeta > header { padding: 12px 20px; border-bottom: 1px solid var(--linea2); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.tarjeta h2 { font-size: 14px; font-weight: 600; }
-.cuerpo { padding: 18px 20px; }
-.rejilla { display: grid; gap: 16px; }
-.r2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.r32 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
-.cifras { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 16px; }
-.cifra { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(28,25,23,.05); color: inherit; display: block; }
-a.cifra:hover { border-color: var(--m500); text-decoration: none; }
-.cifra small { color: var(--suave); display: block; font-size: 12.5px; }
-.cifra b { display: block; font-size: 21px; font-weight: 600; margin: 3px 0; font-variant-numeric: tabular-nums; }
-.cifra b i { font-style: normal; font-weight: 400; font-size: 14px; color: var(--suave); }
-.cifra.resalta { background: var(--m50); border-color: var(--m200); }
-.barra { height: 6px; border-radius: 9px; background: #efedeb; margin-top: 8px; overflow: hidden; }
-.barra i { display: block; height: 100%; background: var(--m500); }
-.separa { margin-bottom: 16px; }
-
-.lista li { border-top: 1px solid var(--linea2); }
-.lista li:first-child { border-top: 0; }
-.lista .fila { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; color: inherit; align-items: flex-start; }
-.lista a.fila:hover { text-decoration: none; color: var(--m700); }
-.lista .fila > :first-child { min-width: 0; }
-.lista .fila > :last-child { text-align: right; flex: none; }
-.lista .fila b { font-weight: 600; }
-.menor { font-size: 12.5px; color: var(--suave); }
-.vacio { color: var(--suave); text-align: center; padding: 18px 0; }
-
-.tabla { overflow-x: auto; background: #fff; border: 1px solid var(--linea); border-radius: 12px; }
-.tarjeta .tabla { border: 0; border-radius: 0 0 12px 12px; }
-table { border-collapse: collapse; width: 100%; }
-th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--suave); background: #faf9f8; padding: 9px 14px; white-space: nowrap; }
-td { padding: 9px 14px; border-top: 1px solid var(--linea2); vertical-align: top; }
-.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.nr { white-space: nowrap; }
-.editable td, .editable th { padding: 6px; vertical-align: middle; }
-.editable td:first-child, .editable th:first-child { padding-left: 20px; }
-.editable td:last-child, .editable th:last-child { position: sticky; right: 0; background: #fff; padding-right: 14px; white-space: nowrap; text-align: right; }
-.editable th:last-child { background: #faf9f8; }
-.editable tr.cambiada td { background: #fffbeb; }
-.editable tr.cambiada .guardar { background: var(--m600); color: #fff; border-radius: 6px; padding: 4px 8px; }
-.editable input, .editable select { width: 100%; border: 1px solid transparent; background: transparent; border-radius: 6px; padding: 5px; }
-.editable input:hover:enabled, .editable select:hover:enabled { border-color: var(--borde); }
-.editable input:focus, .editable select:focus { border-color: var(--m500); background: #fff; outline: none; box-shadow: 0 0 0 2px var(--m100); }
-.editable input:disabled, .editable select:disabled { color: inherit; opacity: 1; appearance: none; }
-.editable input[type=number] { text-align: right; appearance: textfield; -moz-appearance: textfield; }
-.editable input::-webkit-inner-spin-button { display: none; }
-.apagada { opacity: .55; }
-
-.campo { display: block; min-width: 0; }
-.campo > span { display: block; font-size: 12.5px; font-weight: 500; color: var(--gris); margin-bottom: 4px; }
-.campo input, .campo select, .campo textarea, .suelto { width: 100%; border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; background: #fff; }
-.campo input:focus, .campo select:focus, .campo textarea:focus, .suelto:focus { border-color: var(--m500); outline: none; box-shadow: 0 0 0 2px var(--m100); }
-.suelto { width: auto; }
-.forma { display: grid; gap: 12px; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); align-items: end; }
-.forma .todo { grid-column: 1 / -1; }
-.forma .dos { grid-column: span 2; }
-.forma .todo .boton { justify-self: start; }
-.arriba { border-top: 1px solid var(--linea2); margin-top: 16px; padding-top: 16px; }
-summary { cursor: pointer; color: var(--m700); }
-details > .forma { margin-top: 12px; }
-
-.insignia { display: inline-block; border-radius: 99px; padding: 2px 9px; font-size: 12.5px; font-weight: 500; background: #f0efed; color: #44403c; white-space: nowrap; }
-.i-enviada, .i-en_viaje { background: #e0f2fe; color: #075985; }
-.i-aceptada, .i-confirmado, .i-confirmada { background: #d1fae5; color: #065f46; }
-.i-rechazada, .i-cancelado, .i-cancelada { background: #fee2e2; color: var(--rojo); }
-.i-pendiente { background: #fef3c7; color: #854d0e; }
-.rojo { color: var(--rojo); font-weight: 500; } .ambar { color: var(--ambar); font-weight: 500; } .verde { color: var(--verde); font-weight: 500; }
-
-.filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
-.ficha { border-radius: 99px; padding: 5px 13px; border: 1px solid var(--linea); background: #fff; color: var(--gris); cursor: pointer; }
-.ficha[aria-pressed=true] { background: var(--m600); border-color: var(--m600); color: #fff; }
-.aviso { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 9px 14px; margin-bottom: 18px; color: #713f12; }
-
-.entrada { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
-.entrada .tarjeta { width: 100%; max-width: 380px; }
-.entrada h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
-.entrada form { display: grid; gap: 12px; margin-top: 16px; }
-.error { background: #fef2f2; color: var(--rojo); border-radius: 8px; padding: 8px 12px; }
-
-#globo { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--tinta); color: #fff; border-radius: 10px; padding: 10px 16px; max-width: min(520px, calc(100vw - 32px)); z-index: 30; box-shadow: 0 6px 24px rgba(0,0,0,.2); }
-#globo.malo { background: #991b1b; }
-#trabajando { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: var(--m500); z-index: 40; animation: pulso 1s ease-in-out infinite alternate; }
-@keyframes pulso { from { opacity: .3; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { #trabajando { animation: none; } }
-dialog { border: 0; border-radius: 14px; padding: 22px; width: min(430px, calc(100vw - 32px)); box-shadow: 0 20px 60px rgba(0,0,0,.25); color: inherit; }
-dialog::backdrop { background: rgba(13,58,52,.45); }
-dialog h2 { font-size: 16px; margin-bottom: 8px; }
-dialog .acciones { justify-content: flex-end; margin-top: 18px; }
-.clave { font: 600 18px/1.4 ui-monospace, Menlo, Consolas, monospace; background: var(--m50); border: 1px solid var(--m200); border-radius: 8px; padding: 10px 12px; margin-top: 10px; user-select: all; }
-
-.papel { max-width: 780px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 40px; box-shadow: 0 1px 3px rgba(28,25,23,.1); }
-.papel > header { display: flex; justify-content: space-between; gap: 20px; border-bottom: 2px solid var(--m600); padding-bottom: 18px; }
-.papel > header b { font-size: 23px; font-weight: 600; color: var(--m700); }
-.papel dl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; }
-.papel dt, .datos dt { color: var(--suave); font-size: 12.5px; }
-.papel dd, .datos dd { font-weight: 500; }
-.papel td, .papel th { padding-left: 0; background: none; }
-.papel td + td, .papel th + th { padding-left: 14px; }
-.papel tr > :last-child { padding-right: 0; }
-.papel tfoot td { border-top: 2px solid var(--tinta); font-size: 16px; font-weight: 600; }
-.papel .notas { background: #fafaf9; border-radius: 8px; padding: 14px; white-space: pre-line; margin-top: 20px; }
-.datos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-
-@media (max-width: 1020px) { .r2, .r32 { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 800px) {
-  .marco { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .lado { position: static; height: auto; display: grid; grid-template-columns: 1fr auto; align-items: center; min-width: 0; }
-  .marca { padding: 12px 16px 6px; }
-  .menu { grid-column: 1 / -1; grid-row: 2; flex-direction: row; overflow-x: auto; padding: 4px 10px 10px; }
-  .yo { border: 0; margin: 0; padding: 12px 16px 6px; text-align: right; }
-  .contenido { padding: 18px 16px 50px; }
-  .forma { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cifra b { font-size: 17px; }
-  .campo input, .campo select, .campo textarea { font-size: 16px; }
-  .papel { padding: 22px 18px; }
-  .editable td:last-child, .editable th:last-child { position: static; }
-}
-@media print {
-  @page { margin: 16mm; }
-  .lado, .no-imprimir, #globo, .aviso, #trabajando { display: none !important; }
-  .marco { display: block; } body { background: #fff; }
-  .contenido, .papel { padding: 0; max-width: none; box-shadow: none; }
-}
+/*[estilos.css]*/
 </style>
 </head>
 <body>
 <div id="trabajando" hidden></div>
-<div id="app"><div class="entrada"><p class="menor">Abriendo el sistema…</p></div></div>
+<div id="app"><div class="cargando"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 13.500L3 11l1.500-1.500 7 .5L16 5.500c1-1 3-1.500 3.500-1s0 2.500-1 3.500L14 12.500l.5 7L13 21l-2.500-7.500z"/></svg><p>Abriendo el sistema…</p></div></div>
 <div id="globo" role="status" aria-live="polite" hidden></div>
+<div id="tip" hidden></div>
 <dialog id="ventana"></dialog>
 
 <script>
@@ -316,11 +143,13 @@ function guardar(accion, datos, formaId) {
       return r.resultado || {};
     }
     if (r.codigo === 'sesion') { ponerToken(null); pantallaEntrada('Tu sesión terminó. Entra otra vez.'); return null; }
+    if (r.codigo === 'conflicto' || r.codigo === 'no_existe') cerrarVentana();
     globo(r.error, true);
     if (r.codigo === 'conflicto' || r.codigo === 'no_existe') return recargar().then(function (bien) { if (bien) dibujar(formaId); return null; });
     return null;
   }, function () {
     // Sin respuesta no se sabe si alcanzó a guardarse: se vuelve a leer antes de dejar repetir.
+    cerrarVentana();
     return recargar().then(function (bien) {
       if (bien) dibujar();
       globo('Se cortó la conexión. Revisa si el cambio quedó guardado antes de repetirlo.', true);
@@ -329,320 +158,8 @@ function guardar(accion, datos, formaId) {
   });
 }
 
-// ===== Piezas =====
-function insignia(tipo, v) { return '<span class="insignia i-' + esc(v) + '">' + esc(ETQ[tipo][v] || v) + '</span>'; }
-function opciones(lista, valor, vacio) {
-  var pares = Array.isArray(lista) ? lista : Object.keys(lista).map(function (k) { return [k, lista[k]]; });
-  return (vacio !== undefined ? '<option value="">' + esc(vacio) + '</option>' : '') + pares.map(function (p) {
-    return '<option value="' + esc(p[0]) + '"' + (p[0] === valor ? ' selected' : '') + '>' + esc(p[1]) + '</option>';
-  }).join('');
-}
-function campo(etq, nombre, valor, extra, clase) {
-  return '<label class="campo ' + (clase || '') + '"><span>' + etq + '</span><input name="' + nombre + '" value="' + esc(valor) + '" ' + (extra || '') + '></label>';
-}
-function campoFecha(etq, nombre, valor, clase) { return campo(etq, nombre, valor, 'type="date"', clase); }
-function campoDinero(etq, nombre, valor, extra) { return campo(etq, nombre, valor, 'type="number" step="0.01" min="0" inputmode="decimal" required ' + (extra || '')); }
-function area(etq, nombre, valor) { return '<label class="campo todo"><span>' + etq + '</span><textarea name="' + nombre + '" rows="3">' + esc(valor) + '</textarea></label>'; }
-function selector(etq, nombre, lista, valor, vacio, clase, extra) { return '<label class="campo ' + (clase || '') + '"><span>' + etq + '</span><select name="' + nombre + '" ' + (extra || '') + '>' + opciones(lista, valor, vacio) + '</select></label>'; }
-function forma(id, accion, fijo, columnas, dentro, mas) {
-  return '<form id="' + id + '" class="forma" style="--n:' + columnas + '" data-accion="' + accion + '" data-fijo="' + esc(JSON.stringify(fijo || {})) + '" ' + (mas || '') + '>' + dentro + '</form>';
-}
-function enviar(texto, clase) { return '<div class="todo"><button class="boton ' + (clase || '') + '">' + texto + '</button></div>'; }
-function boton(texto, accion, datos, clase, mas) {
-  return '<button type="button" class="' + (clase || 'boton sec') + '" data-boton="' + accion + '" data-fijo="' + esc(JSON.stringify(datos)) + '" ' + (mas || '') + '>' + texto + '</button>';
-}
-function ir(ruta, texto, clase) { return '<a href="#' + esc(ruta) + '" data-ir="' + esc(ruta) + '" class="' + (clase || '') + '">' + texto + '</a>'; }
-function encabezado(titulo, sub, acciones) {
-  return '<div class="encabezado"><div><h1>' + titulo + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' + (acciones ? '<div class="acciones">' + acciones + '</div>' : '') + '</div>';
-}
-function tarjeta(titulo, dentro, clase, sinCuerpo) { return '<section class="tarjeta ' + (clase || '') + '"><header><h2>' + titulo + '</h2></header>' + (sinCuerpo ? dentro : '<div class="cuerpo">' + dentro + '</div>') + '</section>'; }
-function tablaHtml(columnas, filas, vacio, clase) {
-  return '<div class="tabla ' + (clase || '') + '"><table><thead><tr>' + columnas.map(function (c) { return c.charAt(0) === '>' ? '<th class="num">' + c.slice(1) + '</th>' : '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
-    (filas.length ? filas.join('') : '<tr><td colspan="' + columnas.length + '" class="vacio">' + (vacio || 'Sin registros todavía.') + '</td></tr>') + '</tbody></table></div>';
-}
-function td(v, clase) { return '<td' + (clase ? ' class="' + clase + '"' : '') + '>' + v + '</td>'; }
-function lista(filas, vacio) { return filas.length ? '<ul class="lista">' + filas.join('') + '</ul>' : '<p class="vacio">' + vacio + '</p>'; }
-function cifra(titulo, valor, detalle, ruta, clase, color) {
-  var d = '<small>' + titulo + '</small><b class="' + (color || '') + '">' + valor + '</b>' + (detalle ? '<small>' + detalle + '</small>' : '');
-  return ruta ? ir(ruta, d, 'cifra ' + (clase || '')) : '<div class="cifra ' + (clase || '') + '">' + d + '</div>';
-}
-function proveedores() { return tabla('proveedores').slice().sort(por('nombre')).map(function (p) { return [p.id, p.nombre]; }); }
-function icono(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; }
-
-// ===== Pantallas =====
-var MENU = [
-  ['tablero', 'Tablero', 'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z'],
-  ['clientes', 'Clientes', 'M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.500 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7M21 20v-1a4 4 0 0 0-3-3.850M16 4.200a3.500 3.500 0 0 1 0 6.600'],
-  ['cotizaciones', 'Cotizaciones', 'M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6'],
-  ['expedientes', 'Expedientes', 'M3 8h18v12H3zM8 8V5h8v3M3 13h18'],
-  ['reservas', 'Reservas', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4'],
-  ['pagos', 'Pagos', 'M3 6h18v12H3zM12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M6.500 12h.01M17.500 12h.01'],
-  ['proveedores', 'Proveedores', 'M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2']
-];
-var filtros = {};
-
-var PANTALLAS = {
-  tablero: function () {
-    var h = hoy(), mes = h.slice(0, 7);
-    var ventas = tabla('expedientes').filter(function (e) { return e.estado !== 'cancelado' && String(local(e.creado_en)).slice(0, 7) === mes; });
-    var abiertas = tabla('cotizaciones').filter(function (c) { return c.estado === 'borrador' || c.estado === 'enviada'; }).map(verCot).sort(por('creado_en', true));
-    var cobrar = porCobrar();
-    var salidas = tabla('expedientes').filter(function (e) { return e.estado !== 'cancelado' && e.fecha_inicio >= h && e.fecha_inicio <= hoy(30); }).map(verExp).sort(por('fecha_inicio'));
-    var limites = porPagar().filter(function (r) { return r.saldo > 0 && r.fecha_limite_pago && r.fecha_limite_pago <= hoy(7); }).sort(por('fecha_limite_pago'));
-    var nombreMes = new Date().toLocaleDateString('es-MX', { month: 'long' });
-    var html = encabezado('Hola, ' + esc((YO.nombre || '').split(' ')[0]), new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }));
-    if (!tabla('clientes').length) html += bienvenida();
-    html += '<div class="cifras">' +
-      cifra('Ventas de ' + nombreMes, dinero(suma(ventas, function (e) { return e.total; })), plural(ventas.length, 'expediente', 'expedientes'), 'expedientes') +
-      cifra('Cotizaciones abiertas', abiertas.length, dinero(suma(abiertas, function (c) { return c.precio; })) + ' en juego', 'cotizaciones') +
-      cifra('Por cobrar a clientes', dinero(suma(cobrar, function (e) { return e.saldo; })), plural(cobrar.length, 'expediente', 'expedientes') + ' con saldo', 'pagos') +
-      cifra('Pagar a proveedores (7 días)', dinero(suma(limites, function (r) { return r.saldo; })), plural(limites.length, 'reserva', 'reservas'), 'reservas/7') + '</div>';
-    html += '<div class="rejilla r2">' +
-      tarjeta('Salidas de los próximos 30 días', lista(salidas.map(function (e) {
-        return '<li>' + ir('expediente/' + e.id, '<div><b>' + esc(e.cliente) + '</b> · ' + esc(e.destino) + '<div class="menor">' + esc(e.folio) + '</div></div><div>' + fecha(e.fecha_inicio) + (e.saldo > 0 ? '<div class="ambar">Saldo ' + dinero(e.saldo) + '</div>' : '') + '</div>', 'fila') + '</li>';
-      }), 'No hay salidas próximas.')) +
-      tarjeta('Pagos a proveedores que vencen esta semana', lista(limites.map(function (r) {
-        return '<li>' + ir('expediente/' + r.expediente_id, '<div><b>' + esc(r.proveedor || 'Sin proveedor') + '</b> · ' + esc(r.descripcion) + '<div class="menor">' + esc(r.exp.folio) + '</div></div><div><span class="' + (r.fecha_limite_pago < h ? 'rojo' : '') + '">' + fecha(r.fecha_limite_pago) + '</span><div>' + dinero(r.saldo) + '</div></div>', 'fila') + '</li>';
-      }), 'Nada vence esta semana.')) +
-      tarjeta('Cobros pendientes', lista(cobrar.slice(0, 8).map(function (e) {
-        return '<li>' + ir('expediente/' + e.id, '<div><b>' + esc(e.cliente) + '</b> · ' + esc(e.destino) + '<div class="menor">' + esc(e.folio) + ' · sale ' + fecha(e.fecha_inicio) + '</div></div><div class="ambar">' + dinero(e.saldo) + '</div>', 'fila') + '</li>';
-      }), 'Todo cobrado.')) +
-      tarjeta('Cotizaciones abiertas', lista(abiertas.slice(0, 8).map(function (c) {
-        return '<li>' + ir('cotizacion/' + c.id, '<div><b>' + esc(c.cliente) + '</b> · ' + esc(c.destino) + '<div class="menor">' + esc(c.folio) + (c.vigencia ? ' · vigente hasta ' + fecha(c.vigencia) : '') + '</div></div><div>' + dinero(c.precio) + '<div>' + insignia('estado_cotizacion', c.estado) + '</div></div>', 'fila') + '</li>';
-      }), 'No hay cotizaciones abiertas.')) + '</div>';
-    return html;
-  },
-
-  clientes: function () {
-    var filas = tabla('clientes').slice().sort(por('nombre')).map(function (c) {
-      var viajes = de('expedientes', 'cliente_id', c.id).filter(function (e) { return e.estado !== 'cancelado'; }).map(verExp), saldo = suma(viajes, function (e) { return e.saldo; });
-      return '<tr data-busca="' + esc(plano([c.nombre, c.telefono, c.correo].join(' '))) + '">' + td(ir('cliente/' + c.id, esc(c.nombre))) + td(esc(c.telefono || '—'), 'nr') + td(esc(c.correo || '—')) + td(esc(c.canal_origen || '—')) + td(viajes.length, 'num') + td(saldo > 0 ? '<span class="ambar">' + dinero(saldo) + '</span>' : '—', 'num') + '</tr>';
-    });
-    return encabezado('Clientes', plural(filas.length, 'cliente', 'clientes'), ir('cliente-nuevo', '+ Nuevo cliente', 'boton')) + buscador('Nombre, teléfono o correo') +
-      tablaHtml(['Nombre', 'Teléfono', 'Correo', 'Llegó por', '>Viajes', '>Saldo'], filas, 'Todavía no hay clientes.');
-  },
-
-  'cliente-nuevo': function () {
-    return encabezado('Nuevo cliente') + '<div style="max-width:620px">' + tarjeta('Datos del cliente', formaCliente({}, 'crearCliente', 'Guardar cliente', 'data-despues="cliente"')) + '</div>';
-  },
-
-  cliente: function (id) {
-    var c = uno('clientes', id); if (!c) return noEsta();
-    var pasajeros = de('pasajeros', 'cliente_id', id).sort(por('creado_en'));
-    var exps = de('expedientes', 'cliente_id', id).map(verExp).sort(por('fecha_inicio', true)), cots = de('cotizaciones', 'cliente_id', id).map(verCot).sort(por('creado_en', true));
-    var en6 = hoy(180);
-    var filasPax = pasajeros.map(function (p) {
-      var f = 'pax-' + p.id, a = ' form="' + f + '" ';
-      return '<tr>' + td('<input' + a + 'name="nombre" aria-label="Nombre" required value="' + esc(p.nombre) + '" style="min-width:128px">') + td('<input' + a + 'name="fecha_nacimiento" aria-label="Nacimiento" type="date" value="' + esc(p.fecha_nacimiento) + '">') +
-        td('<input' + a + 'name="pasaporte_numero" aria-label="Pasaporte" placeholder="—" value="' + esc(p.pasaporte_numero) + '" style="min-width:100px">') + td('<input' + a + 'name="pasaporte_vence" aria-label="Vence" type="date" class="' + (p.pasaporte_vence && p.pasaporte_vence < en6 ? 'rojo' : '') + '" value="' + esc(p.pasaporte_vence) + '">') +
-        td(formaFila(f, 'editarPasajero', p) + boton('Quitar', 'quitarPasajero', { id: p.id }, 'liga tenue', 'data-confirma="¿Quitar a ' + esc(p.nombre) + ' de este cliente y de sus viajes?"')) + '</tr>';
-    });
-    var sub = [c.telefono, c.correo, c.canal_origen && 'Llegó por ' + c.canal_origen].filter(Boolean).map(esc).join(' · ');
-    return encabezado(esc(c.nombre), sub, ir('cotizacion-nueva/' + id, '+ Nueva cotización', 'boton')) +
-      '<div class="rejilla r32"><div class="rejilla">' +
-      tarjeta('Pasajeros', tablaHtml(['Nombre', 'Nacimiento', 'Pasaporte', 'Vence', ''], filasPax, 'Sin pasajeros.', 'editable') + '<div class="cuerpo">' +
-        forma('pax-nuevo', 'crearPasajero', { cliente_id: id }, 3, campo('Nombre', 'nombre', '', 'required', 'todo') + campoFecha('Nacimiento', 'fecha_nacimiento') + campo('Pasaporte', 'pasaporte_numero') + campoFecha('Vence', 'pasaporte_vence') + enviar('+ Agregar pasajero', 'sec')) +
-        '<p class="menor" style="margin-top:10px">Los pasaportes que vencen en menos de 6 meses aparecen en rojo.</p></div>', '', true) +
-      tarjeta('Viajes (expedientes)', tablaHtml(['Folio', 'Destino', 'Salida', 'Estado', '>Total', '>Saldo'], exps.map(function (e) {
-        return '<tr>' + td(ir('expediente/' + e.id, esc(e.folio)), 'nr') + td(esc(e.destino)) + td(fecha(e.fecha_inicio), 'nr') + td(insignia('estado_expediente', e.estado)) + td(dinero(e.total), 'num') + td('<span class="' + (e.saldo > 0 ? 'ambar' : '') + '">' + dinero(e.saldo) + '</span>', 'num') + '</tr>';
-      }), 'Todavía no ha viajado con la agencia.'), '', true) +
-      tarjeta('Cotizaciones', tablaHtml(['Folio', 'Destino', 'Estado', '>Precio', 'Fecha'], cots.map(function (q) {
-        return '<tr>' + td(ir('cotizacion/' + q.id, esc(q.folio)) + (q.version > 1 ? ' <span class="menor">v' + q.version + '</span>' : ''), 'nr') + td(esc(q.destino)) + td(insignia('estado_cotizacion', q.estado)) + td(dinero(q.precio), 'num') + td(fecha(local(q.creado_en)), 'nr') + '</tr>';
-      }), 'Sin cotizaciones.'), '', true) +
-      '</div>' + tarjeta('Datos del cliente', formaCliente(c, 'editarCliente', 'Guardar cambios')) + '</div>';
-  },
-
-  cotizaciones: function () {
-    var f = filtros.cotizaciones || '';
-    var l = tabla('cotizaciones').filter(function (c) { return !f || c.estado === f; }).map(verCot).sort(por('creado_en', true));
-    return encabezado('Cotizaciones', plural(l.length, 'cotización', 'cotizaciones') + ' · ' + dinero(suma(l, function (c) { return c.precio; })), ir('cotizacion-nueva', '+ Nueva cotización', 'boton')) +
-      buscador('Folio, cliente o destino', fichas('cotizaciones', [['', 'Todas']].concat(Object.keys(ETQ.estado_cotizacion).map(function (k) { return [k, ETQ.estado_cotizacion[k] + 's']; })))) +
-      tablaHtml(['Folio', 'Cliente', 'Destino', 'Salida', 'Estado', '>Precio', '>Margen'], l.map(function (c) {
-        return '<tr data-busca="' + esc(plano([c.folio, c.cliente, c.destino].join(' '))) + '">' + td(ir('cotizacion/' + c.id, esc(c.folio)) + (c.version > 1 ? ' <span class="menor">v' + c.version + '</span>' : ''), 'nr') + td(esc(c.cliente)) + td(esc(c.destino)) + td(fecha(c.fecha_inicio), 'nr') + td(insignia('estado_cotizacion', c.estado)) + td(dinero(c.precio), 'num') + td(dinero(c.margen) + (c.pct != null ? ' <span class="menor">' + c.pct + '%</span>' : ''), 'num') + '</tr>';
-      }), 'No hay cotizaciones aquí.');
-  },
-
-  'cotizacion-nueva': function (cliente) {
-    var cl = tabla('clientes').slice().sort(por('nombre')).map(function (c) { return [c.id, c.nombre]; });
-    if (!cl.length) return encabezado('Nueva cotización') + tarjeta('Primero registra un cliente', '<p style="margin-bottom:12px">Cada cotización es para un cliente.</p>' + ir('cliente-nuevo', '+ Nuevo cliente', 'boton'));
-    return encabezado('Nueva cotización', 'Después agregas los vuelos, hoteles y demás servicios.') + '<div style="max-width:760px">' + tarjeta('Datos del viaje',
-      forma('cot-nueva', 'crearCotizacion', {}, 3, selector('Cliente', 'cliente_id', cl, cliente, 'Elige…', 'todo', 'required') + camposViaje({ adultos: 2, menores: 0, vigencia: hoy(7) }) + enviar('Crear y agregar servicios'), 'data-despues="cotizacion"')) + '</div>';
-  },
-
-  cotizacion: function (id) {
-    var base = uno('cotizaciones', id); if (!base) return noEsta();
-    var c = verCot(base), editable = c.estado === 'borrador' || c.estado === 'enviada', provs = proveedores();
-    var servicios = de('cotizacion_servicios', 'cotizacion_id', id).sort(por('orden')), e = de('expedientes', 'cotizacion_id', id)[0];
-    var botones = ir('imprimir/' + id, 'Vista para el cliente', 'boton sec') + boton('Duplicar como nueva versión', 'duplicarCotizacion', { id: id }, null, 'data-despues="cotizacion"');
-    if (c.estado === 'borrador') botones += boton('Marcar enviada', 'estadoCotizacion', { id: id, estado: 'enviada' });
-    if (editable) botones += boton('Rechazada', 'estadoCotizacion', { id: id, estado: 'rechazada' }, 'boton peligro');
-    if (c.estado === 'rechazada') botones += boton('Reabrir', 'estadoCotizacion', { id: id, estado: 'borrador' });
-    if (editable) botones += boton('Cliente aceptó', 'aceptarCotizacion', { id: id }, 'boton', 'data-despues="expediente" data-confirma="¿El cliente aceptó? Se creará el expediente con una reserva por cada servicio."');
-    if (e) botones += ir('expediente/' + e.id, 'Ver expediente ' + esc(e.folio), 'boton');
-    var no = editable ? '' : ' disabled';
-    var filas = servicios.map(function (s) {
-      var f = 'serv-' + s.id, a = ' form="' + f + '"' + no + ' ';
-      return '<tr>' + td('<select' + a + 'name="tipo" aria-label="Tipo" style="min-width:86px">' + opciones(ETQ.tipo_servicio, s.tipo) + '</select>') + td('<input' + a + 'name="descripcion" aria-label="Descripción" required value="' + esc(s.descripcion) + '" title="' + esc(s.descripcion) + '" style="min-width:180px">') +
-        td('<select' + a + 'name="proveedor_id" aria-label="Proveedor" style="min-width:96px">' + opciones(provs, s.proveedor_id, '—') + '</select>') + td('<input' + a + 'name="fecha" aria-label="Fecha" type="date" value="' + esc(s.fecha) + '">') +
-        td('<input' + a + 'name="cantidad" aria-label="Cantidad" type="number" step="any" min="0.01" required value="' + s.cantidad + '" style="min-width:52px">') + td('<input' + a + 'name="costo_unitario" aria-label="Costo unitario" type="number" step="0.01" min="0" required value="' + s.costo_unitario + '" style="min-width:82px">') +
-        td('<input' + a + 'name="precio_unitario" aria-label="Precio unitario" type="number" step="0.01" min="0" required value="' + s.precio_unitario + '" style="min-width:82px">') + td(dinero(s.cantidad * s.precio_unitario), 'num') +
-        td(editable ? formaFila(f, 'editarServicio', s) + boton('Quitar', 'quitarServicio', { id: s.id }, 'liga tenue', 'data-confirma="¿Quitar este servicio de la cotización?"') : '') + '</tr>';
-    });
-    var html = encabezado(esc(c.folio) + ' <span>· ' + esc(c.destino) + (c.version > 1 ? ' · versión ' + c.version : '') + '</span>', 'Para ' + ir('cliente/' + c.cliente_id, esc(c.cliente)) + ' · ' + insignia('estado_cotizacion', c.estado), botones);
-    html += '<div class="cifras">' + cifra('Precio al cliente', dinero(c.precio)) + cifra('Costo con proveedores', dinero(c.costo)) + cifra('Margen', dinero(c.margen) + (c.pct != null ? ' <i>· ' + c.pct + '%</i>' : ''), '', '', 'resalta', c.margen < 0 ? 'rojo' : '') + '</div>';
-    html += tarjeta('Servicios', tablaHtml(['Tipo', 'Descripción', 'Proveedor', 'Fecha', '>Cant.', '>Costo unit.', '>Precio unit.', '>Subtotal', ''], filas, 'Agrega el primer servicio abajo.', 'editable') + (editable ? '<div class="cuerpo">' +
-      forma('serv-nuevo', 'crearServicio', { cotizacion_id: id }, 4, selector('Tipo', 'tipo', ETQ.tipo_servicio, 'hotel') + campo('Descripción', 'descripcion', '', 'required placeholder="Hotel 5 noches, todo incluido"', 'dos') + selector('Proveedor', 'proveedor_id', provs, '', '—') +
-        campoFecha('Fecha', 'fecha', c.fecha_inicio) + campo('Cantidad', 'cantidad', 1, 'type="number" step="any" min="0.01" required') + campoDinero('Costo unitario', 'costo_unitario', '') + campoDinero('Precio unitario', 'precio_unitario', '') + enviar('+ Agregar servicio', 'sec')) +
-      (provs.length ? '' : '<p class="menor" style="margin-top:10px">Da de alta tus proveedores en ' + ir('proveedores', 'Proveedores') + ' para elegirlos aquí.</p>') + '</div>' : ''), 'separa', true);
-    html += tarjeta('Datos del viaje', editable ? forma('cot-datos', 'editarCotizacion', { id: id, v: c.actualizado_en }, 3, camposViaje(c) + enviar('Guardar datos', 'sec')) :
-      '<dl class="datos"><div><dt>Fechas</dt><dd>' + fecha(c.fecha_inicio) + ' al ' + fecha(c.fecha_fin) + '</dd></div><div><dt>Pasajeros</dt><dd>' + personas(c) + '</dd></div><div><dt>Notas</dt><dd style="white-space:pre-line">' + esc(c.notas || '—') + '</dd></div></dl>');
-    return html;
-  },
-
-  imprimir: function (id) {
-    var base = uno('cotizaciones', id); if (!base) return noEsta();
-    var c = verCot(base), a = uno('agencia', 'agencia') || {};
-    return '<div class="no-imprimir encabezado" style="max-width:780px;margin:0 auto 14px">' + ir('cotizacion/' + id, '← Volver a la cotización') + '<button type="button" class="boton" data-imprimir>Imprimir o guardar PDF</button></div>' +
-      '<article class="papel"><header><div><b>' + esc(a.nombre) + '</b><div class="menor">' + [a.telefono, a.correo].filter(Boolean).map(esc).join(' · ') + '</div></div><div style="text-align:right"><strong>Cotización ' + esc(c.folio) + (c.version > 1 ? ' v' + c.version : '') + '</strong><div class="menor">' + fecha(local(c.creado_en)) + '</div>' + (c.vigencia ? '<div class="menor">Vigente hasta ' + fecha(c.vigencia) + '</div>' : '') + '</div></header>' +
-      '<dl><div><dt>Cliente</dt><dd>' + esc(c.cliente) + '</dd></div><div><dt>Destino</dt><dd>' + esc(c.destino) + '</dd></div><div><dt>Fechas</dt><dd>' + (c.fecha_inicio ? fecha(c.fecha_inicio) + (c.fecha_fin ? ' al ' + fecha(c.fecha_fin) : '') : 'Por definir') + '</dd></div><div><dt>Pasajeros</dt><dd>' + personas(c) + '</dd></div></dl>' +
-      '<table><thead><tr><th>Servicio</th><th>Fecha</th><th class="num">Cant.</th><th class="num">Importe</th></tr></thead><tbody>' + de('cotizacion_servicios', 'cotizacion_id', id).sort(por('orden')).map(function (s) {
-        return '<tr>' + td('<span class="menor">' + ETQ.tipo_servicio[s.tipo] + ' · </span>' + esc(s.descripcion)) + td(fecha(s.fecha), 'nr') + td(s.cantidad, 'num') + td(dinero(s.cantidad * s.precio_unitario), 'num') + '</tr>';
-      }).join('') + '</tbody><tfoot><tr><td colspan="3">Total</td><td class="num">' + dinero(c.precio) + ' MXN</td></tr></tfoot></table>' + (c.notas ? '<div class="notas">' + esc(c.notas) + '</div>' : '') +
-      '<p class="menor" style="margin-top:26px">Precios sujetos a disponibilidad hasta confirmar la reservación con anticipo.</p></article>';
-  },
-
-  expedientes: function () {
-    var f = filtros.expedientes || '';
-    var l = tabla('expedientes').filter(function (e) { return !f || e.estado === f; }).map(verExp).sort(por('fecha_inicio', true));
-    return encabezado('Expedientes', 'Viajes vendidos. Se crean al aceptar una cotización.') + buscador('Folio, cliente o destino', fichas('expedientes', [['', 'Todos'], ['confirmado', 'Confirmados'], ['en_viaje', 'En viaje'], ['terminado', 'Terminados'], ['cancelado', 'Cancelados']])) +
-      tablaHtml(['Folio', 'Cliente', 'Destino', 'Salida', 'Estado', '>Total', '>Saldo', '>Utilidad'], l.map(function (e) {
-        return '<tr data-busca="' + esc(plano([e.folio, e.cliente, e.destino].join(' '))) + '">' + td(ir('expediente/' + e.id, esc(e.folio)), 'nr') + td(esc(e.cliente)) + td(esc(e.destino)) + td(fecha(e.fecha_inicio), 'nr') + td(insignia('estado_expediente', e.estado)) + td(dinero(e.total), 'num') + td('<span class="' + (e.saldo > 0 ? 'ambar' : '') + '">' + dinero(e.saldo) + '</span>', 'num') + td(dinero(e.utilidad), 'num') + '</tr>';
-      }), 'No hay expedientes aquí.');
-  },
-
-  expediente: function (id) {
-    var base = uno('expedientes', id); if (!base) return noEsta();
-    var e = verExp(base), h = hoy(), provs = proveedores(), duena = YO.rol === 'duena';
-    var res = de('reservas', 'expediente_id', id).map(verRes).sort(por('fecha_servicio')), van = {};
-    de('expediente_pasajeros', 'expediente_id', id).forEach(function (x) { van[x.pasajero_id] = 1; });
-    var filas = res.map(function (r) {
-      var f = 'res-' + r.id, a = ' form="' + f + '" ', vencida = r.fecha_limite_pago && r.fecha_limite_pago < h && r.saldo > 0 && r.estado !== 'cancelada';
-      return '<tr class="' + (r.estado === 'cancelada' ? 'apagada' : '') + '">' + td('<div style="min-width:160px">' + esc(r.descripcion) + '<div class="menor">' + ETQ.tipo_servicio[r.tipo] + '</div></div>') + td('<select' + a + 'name="proveedor_id" aria-label="Proveedor" style="min-width:110px">' + opciones(provs, r.proveedor_id, '—') + '</select>') +
-        td('<input' + a + 'name="localizador" aria-label="Localizador" placeholder="Clave" value="' + esc(r.localizador) + '" style="min-width:86px">') + td('<select' + a + 'name="estado" aria-label="Estado" style="min-width:104px">' + opciones(ETQ.estado_reserva, r.estado) + '</select>') +
-        td('<input' + a + 'name="costo" aria-label="Costo" type="number" step="0.01" min="0" required value="' + r.costo + '" style="min-width:76px">') + td('<input' + a + 'name="fecha_servicio" aria-label="Fecha del servicio" type="date" value="' + esc(r.fecha_servicio) + '">') +
-        td('<input' + a + 'name="fecha_limite_pago" aria-label="Límite de pago" type="date" class="' + (vencida ? 'rojo' : '') + '" value="' + esc(r.fecha_limite_pago) + '">') + td(r.saldo > 0 ? dinero(r.saldo) : '<span class="verde">Pagado</span>', 'num') + td(formaFila(f, 'editarReserva', r)) + '</tr>';
-    });
-    var asesor = nombreDe('perfiles', e.asesor_id), pct = e.total > 0 ? Math.min(100, Math.round(e.pagado / e.total * 100)) : 0;
-    var html = encabezado(esc(e.folio) + ' <span>· ' + esc(e.destino) + '</span>', ir('cliente/' + e.cliente_id, esc(e.cliente)) + ' · ' + fecha(e.fecha_inicio) + ' al ' + fecha(e.fecha_fin) + ' · ' + insignia('estado_expediente', e.estado) + (e.cotizacion_id ? ' · ' + ir('cotizacion/' + e.cotizacion_id, 'ver cotización') : ''));
-    html += '<div class="cifras">' + cifra('Total de la venta', dinero(e.total)) + cifra('Pagado por el cliente', dinero(e.pagado), pct + '% del total<span class="barra" style="display:block"><i style="width:' + pct + '%"></i></span>') + cifra('Saldo del cliente', dinero(e.saldo), '', '', '', e.saldo > 0 ? 'ambar' : '') +
-      cifra('Utilidad estimada', dinero(e.utilidad), 'Proveedores: ' + dinero(e.pagadoProv) + ' de ' + dinero(e.costo) + ' pagado') + '</div>';
-    html += tarjeta('Reservas con proveedores', tablaHtml(['Servicio', 'Proveedor', 'Localizador', 'Estado', '>Costo', 'Fecha', 'Límite de pago', '>Por pagar', ''], filas, 'Sin reservas.', 'editable') + '<div class="cuerpo"><details' + (pendientes()['res-nueva'] ? ' open' : '') + '><summary>+ Agregar otra reserva</summary>' +
-      forma('res-nueva', 'crearReserva', { expediente_id: id }, 4, selector('Tipo', 'tipo', ETQ.tipo_servicio, 'otro') + campo('Descripción', 'descripcion', '', 'required', 'dos') + selector('Proveedor', 'proveedor_id', provs, '', '—') + campoDinero('Costo', 'costo', '') + campoFecha('Fecha del servicio', 'fecha_servicio') + campoFecha('Límite de pago', 'fecha_limite_pago') + enviar('Agregar reserva', 'sec')) + '</details></div>', 'separa', true);
-    var pc = de('pagos_cliente', 'expediente_id', id).sort(por('fecha')), pp = [];
-    res.forEach(function (r) { de('pagos_proveedor', 'reserva_id', r.id).forEach(function (p) { pp.push(Object.assign({ detalle: r.descripcion }, p)); }); });
-    var pagables = res.filter(function (r) { return r.estado !== 'cancelada' && r.saldo > 0; });
-    html += '<div class="rejilla r2">' +
-      tarjeta('Pagos del cliente', pagos(pc, 'quitarPagoCliente') + '<div class="arriba">' + forma('pago-cliente', 'crearPagoCliente', { expediente_id: id }, 2,
-        campo('Monto', 'monto', e.saldo > 0 ? e.saldo : '', 'type="number" step="0.01" min="0.01" inputmode="decimal" required') + camposPago('Folio de transferencia, recibo…') + enviar('Registrar pago'), 'data-tope="' + e.saldo + '"') + '</div>') +
-      tarjeta('Pagos a proveedores', pagos(pp.sort(por('fecha')), duena && 'quitarPagoProveedor') + '<div class="arriba">' + (!duena ? '<p class="menor">Solo la dueña registra pagos a proveedores.</p>' : !pagables.length ? '<p class="menor">No queda nada por pagar a proveedores en este viaje.</p>' :
-        forma('pago-proveedor', 'crearPagoProveedor', {}, 2, selector('Reserva', 'reserva_id', pagables.map(function (r) { return [r.id, r.descripcion + (r.proveedor ? ' · ' + r.proveedor : '') + ' (por pagar ' + dinero(r.saldo) + ')']; }), '', undefined, 'todo', 'required') +
-          campo('Monto', 'monto', '', 'type="number" step="0.01" min="0.01" inputmode="decimal" required') + camposPago('') + enviar('Registrar pago a proveedor'))) + '</div>') +
-      tarjeta('Pasajeros de este viaje', lista(de('pasajeros', 'cliente_id', e.cliente_id).sort(por('creado_en')).map(function (p) {
-        return '<li><div class="fila"><label><input type="checkbox" data-viaja="' + esc(p.id) + '" data-exp="' + esc(id) + '"' + (van[p.id] ? ' checked' : '') + '> ' + esc(p.nombre) + '</label><span class="menor">Pasaporte ' + esc(p.pasaporte_numero || '—') + ' · vence <span class="' + (van[p.id] && p.pasaporte_vence && p.pasaporte_vence < hoy(180) ? 'rojo' : '') + '">' + fecha(p.pasaporte_vence) + '</span></span></div></li>';
-      }), 'Sin pasajeros.') + '<p class="menor" style="margin-top:10px">Marca quién viaja. Para dar de alta a alguien más, abre la ' + ir('cliente/' + e.cliente_id, 'ficha del cliente') + '.</p>') +
-      tarjeta('Estado y notas', forma('exp-datos', 'editarExpediente', { id: id, v: e.actualizado_en }, 1, selector('Estado', 'estado', ETQ.estado_expediente, e.estado) + area('Notas internas', 'notas', e.notas) + enviar('Guardar', 'sec')) +
-        '<dl class="datos arriba"><div><dt>Creado</dt><dd>' + fecha(local(e.creado_en)) + '</dd></div><div><dt>Asesor</dt><dd>' + esc(asesor || '—') + '</dd></div></dl>') + '</div>';
-    return html;
-  },
-
-  reservas: function (corte) {
-    if (corte) { filtros.reservas = corte; }
-    var f = filtros.reservas || '', h = hoy();
-    var l = porPagar().filter(function (r) { return f === 'pendiente' ? r.estado === 'pendiente' : r.saldo > 0 && (f !== '7' || (r.fecha_limite_pago && r.fecha_limite_pago <= hoy(7))); }).sort(por('fecha_limite_pago'));
-    return encabezado('Reservas', 'Servicios apartados con proveedores · ' + dinero(suma(l, function (r) { return Math.max(0, r.saldo); })) + ' por pagar en esta vista') + buscador('Servicio, proveedor o localizador', fichas('reservas', [['', 'Todas por pagar'], ['7', 'Vencen en 7 días'], ['pendiente', 'Sin confirmar']])) +
-      tablaHtml(['Límite de pago', 'Servicio', 'Proveedor', 'Expediente', 'Localizador', 'Estado', '>Costo', '>Por pagar'], l.map(function (r) {
-        return '<tr data-busca="' + esc(plano([r.descripcion, r.proveedor, r.localizador, r.exp.folio, r.exp.destino].join(' '))) + '">' + td('<span class="' + (r.fecha_limite_pago && r.fecha_limite_pago < h && r.saldo > 0 ? 'rojo' : '') + '">' + fecha(r.fecha_limite_pago) + '</span>', 'nr') + td(esc(r.descripcion) + '<div class="menor">' + ETQ.tipo_servicio[r.tipo] + ' · ' + fecha(r.fecha_servicio) + '</div>') + td(esc(r.proveedor || '—')) +
-          td(ir('expediente/' + r.expediente_id, esc(r.exp.folio)) + '<div class="menor">' + esc(r.exp.destino) + '</div>') + td(esc(r.localizador || '—')) + td(insignia('estado_reserva', r.estado)) + td(dinero(r.costo), 'num') + td(dinero(r.saldo), 'num') + '</tr>';
-      }), 'Nada pendiente.');
-  },
-
-  pagos: function () {
-    var p = filtros.pagos || (filtros.pagos = { desde: hoy().slice(0, 8) + '01', hasta: hoy() });
-    var dentro = function (x) { return x.fecha >= p.desde && x.fecha <= p.hasta; };
-    var entra = tabla('pagos_cliente').filter(dentro).sort(por('fecha', true)), sale = tabla('pagos_proveedor').filter(dentro).sort(por('fecha', true)), cobrar = porCobrar();
-    return encabezado('Pagos', 'Dinero que entra de clientes y sale a proveedores') +
-      '<div class="filtros"><label>Desde <input type="date" class="suelto" data-periodo="desde" value="' + esc(p.desde) + '"></label><label>Hasta <input type="date" class="suelto" data-periodo="hasta" value="' + esc(p.hasta) + '"></label></div>' +
-      '<div class="cifras">' + cifra('Entró de clientes', dinero(suma(entra, function (x) { return x.monto; })), '', '', '', 'verde') + cifra('Salió a proveedores', dinero(suma(sale, function (x) { return x.monto; }))) + cifra('Por cobrar (todos los viajes)', dinero(suma(cobrar, function (e) { return e.saldo; })), '', '', '', 'ambar') + '</div>' +
-      tarjeta('Saldos por cobrar', tablaHtml(['Expediente', 'Cliente', 'Salida', '>Total', '>Pagado', '>Saldo'], cobrar.map(function (e) {
-        return '<tr>' + td(ir('expediente/' + e.id, esc(e.folio)) + ' ' + esc(e.destino)) + td(esc(e.cliente)) + td(fecha(e.fecha_inicio), 'nr') + td(dinero(e.total), 'num') + td(dinero(e.pagado), 'num') + td('<span class="ambar">' + dinero(e.saldo) + '</span>', 'num') + '</tr>';
-      }), 'Nadie debe nada.'), 'separa', true) + '<div class="rejilla r2">' +
-      tarjeta('Pagos de clientes', tablaHtml(['Fecha', 'Cliente', 'Método', '>Monto'], entra.map(function (x) {
-        var e = uno('expedientes', x.expediente_id) || {};
-        return '<tr>' + td(fecha(x.fecha), 'nr') + td(esc(nombreDe('clientes', e.cliente_id)) + '<div class="menor">' + ir('expediente/' + x.expediente_id, esc(e.folio)) + ' ' + esc(x.referencia) + '</div>') + td(ETQ.metodo_pago[x.metodo]) + td(dinero(x.monto), 'num verde') + '</tr>';
-      }), 'Sin pagos en el periodo.'), '', true) +
-      tarjeta('Pagos a proveedores', tablaHtml(['Fecha', 'Proveedor', 'Método', '>Monto'], sale.map(function (x) {
-        var r = uno('reservas', x.reserva_id) || {}, e = uno('expedientes', r.expediente_id) || {};
-        return '<tr>' + td(fecha(x.fecha), 'nr') + td(esc(nombreDe('proveedores', r.proveedor_id) || '—') + '<div class="menor">' + esc(r.descripcion) + ' · ' + ir('expediente/' + e.id, esc(e.folio)) + '</div>') + td(ETQ.metodo_pago[x.metodo]) + td(dinero(x.monto), 'num') + '</tr>';
-      }), 'Sin pagos en el periodo.'), '', true) + '</div>';
-  },
-
-  proveedores: function () {
-    var filas = tabla('proveedores').slice().sort(por('nombre')).map(function (p) {
-      var f = 'prov-' + p.id, a = ' form="' + f + '" ';
-      return '<tr>' + td('<input' + a + 'name="nombre" aria-label="Nombre" required value="' + esc(p.nombre) + '" style="min-width:170px">') + td('<select' + a + 'name="tipo" aria-label="Tipo" style="min-width:104px">' + opciones(ETQ.tipo_proveedor, p.tipo) + '</select>') + td('<input' + a + 'name="contacto" aria-label="Contacto" value="' + esc(p.contacto) + '" style="min-width:110px">') +
-        td('<input' + a + 'name="telefono" aria-label="Teléfono" value="' + esc(p.telefono) + '" style="min-width:112px">') + td('<input' + a + 'name="correo" aria-label="Correo" type="email" value="' + esc(p.correo) + '" style="min-width:150px">') + td(formaFila(f, 'editarProveedor', p)) + '</tr>';
-    });
-    return encabezado('Proveedores', 'Aerolíneas, hoteles, operadores y demás con quienes compras') +
-      tarjeta('Nuevo proveedor', forma('prov-nuevo', 'crearProveedor', {}, 5, campo('Nombre', 'nombre', '', 'required') + selector('Tipo', 'tipo', ETQ.tipo_proveedor, 'hotel') + campo('Contacto', 'contacto') + campo('Teléfono', 'telefono', '', 'type="tel"') + campo('Correo', 'correo', '', 'type="email"') + enviar('+ Agregar proveedor', 'sec')), 'separa') +
-      tablaHtml(['Nombre', 'Tipo', 'Contacto', 'Teléfono', 'Correo', ''], filas, 'Todavía no hay proveedores.', 'editable');
-  },
-
-  cuenta: function () {
-    var a = uno('agencia', 'agencia') || {}, duena = YO.rol === 'duena';
-    var html = encabezado('Cuenta y agencia', '', INFO.hoja && !window.DEMOSTRACION ? '<a class="boton sec" target="_blank" rel="noopener" href="' + esc(INFO.hoja) + '">Abrir la hoja de cálculo</a>' : '') + '<div class="rejilla r2">';
-    html += tarjeta('Mis datos', forma('mi-nombre', 'editarMiNombre', {}, 1, campo('Nombre', 'nombre', YO.nombre, 'required') + enviar('Guardar', 'sec')) + '<div class="arriba">' + (INFO.propietario ? '<p class="menor">Entras con tu cuenta de Google porque tú publicaste el sistema. No necesitas contraseña.</p>' :
-      forma('mi-clave', 'cambiarMiClave', {}, 2, campo('Nueva contraseña', 'clave', '', 'type="password" minlength="8" required autocomplete="new-password"') + campo('Repítela', 'repetir', '', 'type="password" minlength="8" required autocomplete="new-password"') + enviar('Cambiar contraseña', 'sec'))) + '</div>');
-    html += tarjeta('Datos de la agencia', duena ? forma('agencia', 'editarAgencia', { v: a.actualizado_en }, 1, campo('Nombre', 'nombre', a.nombre, 'required') + campo('Teléfono', 'telefono', a.telefono, 'type="tel"') + campo('Correo', 'correo', a.correo, 'type="email"') + enviar('Guardar', 'sec')) + '<p class="menor" style="margin-top:10px">Aparecen en la cotización que ve el cliente.</p>' : '<p>' + esc(a.nombre) + '</p>') + '</div>';
-    html += '<div style="height:16px"></div>' + tarjeta('Usuarios', tablaHtml(duena ? ['Nombre', 'Correo', 'Rol', 'Acceso', ''] : ['Nombre', 'Correo', 'Rol', 'Acceso'], tabla('perfiles').slice().sort(por('nombre')).map(function (u) {
-      if (!duena || u.id === YO.id) return '<tr>' + td(esc(u.nombre)) + td(esc(u.correo)) + td(ETQ.rol[u.rol]) + td(u.activo ? 'Activo' : 'Sin acceso') + (duena ? td('') : '') + '</tr>';
-      return '<tr>' + td(esc(u.nombre)) + td(esc(u.correo)) + td(ETQ.rol[u.rol]) + td(u.activo ? 'Activo' : '<span class="rojo">Sin acceso</span>') + td(
-        boton(u.rol === 'duena' ? 'Hacer asesor' : 'Hacer dueña', 'editarUsuario', { id: u.id, rol: u.rol === 'duena' ? 'asesor' : 'duena', activo: u.activo }, 'liga', u.rol === 'duena' ? '' : 'data-confirma="Como dueña podrá registrar pagos a proveedores y administrar usuarios. ¿Continuar?"') +
-        boton('Nueva contraseña', 'claveNueva', { id: u.id }, 'liga', 'data-confirma="La contraseña actual de ' + esc(u.nombre) + ' dejará de servir. ¿Continuar?"') +
-        boton(u.activo ? 'Quitar acceso' : 'Dar acceso', 'editarUsuario', { id: u.id, rol: u.rol, activo: !u.activo }, 'liga tenue'), 'nr') + '</tr>';
-    })) + (duena ? '<div class="cuerpo">' + forma('usuario-nuevo', 'crearUsuario', {}, 3, campo('Nombre', 'nombre', '', 'required') + campo('Correo', 'correo', '', 'type="email" required') + selector('Rol', 'rol', ETQ.rol, 'asesor') + enviar('+ Agregar usuario', 'sec')) + '<p class="menor" style="margin-top:10px">Te mostraremos una contraseña temporal para que se la des.</p></div>' : ''), '', true);
-    if (duena && INFO.ejemplo) html += '<div style="height:16px"></div>' + tarjeta('Datos de ejemplo', '<p style="margin-bottom:12px">Cuando quieras empezar con tu información real, quita los clientes, viajes y pagos de ejemplo. Lo que hayas capturado con clientes tuyos se conserva.</p>' +
-      forma('borrar-ejemplo', 'borrarEjemplo', {}, 2, campo('Escribe BORRAR para confirmar', 'confirmacion', '', 'required autocomplete="off"') + '<div class="todo"><button class="boton peligro">Quitar datos de ejemplo</button></div>'));
-    return html;
-  }
-};
-
-function bienvenida() {
-  return '<section class="tarjeta separa"><div class="cuerpo"><h2 style="font-size:16px;margin-bottom:6px">Tu sistema está listo y vacío</h2><p style="margin-bottom:14px">Registra tu primer cliente, o carga datos de ejemplo para conocer cada pantalla. Los puedes quitar después.</p><div class="acciones">' + ir('cliente-nuevo', '+ Primer cliente', 'boton') +
-    (YO.rol === 'duena' ? boton('Cargar datos de ejemplo', 'cargarEjemplo', {}) + ir('cuenta', 'Poner el nombre de mi agencia', 'boton sec') : '') + '</div></div></section>';
-}
-function noEsta() { return encabezado('No se encontró') + '<p>Puede que alguien lo haya quitado. ' + ir('tablero', 'Volver al tablero') + '</p>'; }
-function personas(c) { return plural(c.adultos, 'adulto', 'adultos') + (c.menores ? ', ' + plural(c.menores, 'menor', 'menores') : ''); }
-function camposViaje(c) {
-  return campo('Destino', 'destino', c.destino, 'required') + campoFecha('Salida', 'fecha_inicio', c.fecha_inicio) + campoFecha('Regreso', 'fecha_fin', c.fecha_fin) + campo('Adultos', 'adultos', c.adultos, 'type="number" min="0" step="1" required') +
-    campo('Menores', 'menores', c.menores, 'type="number" min="0" step="1" required') + campoFecha('Vigencia', 'vigencia', c.vigencia) + area('Notas para el cliente', 'notas', c.notas);
-}
-function camposPago(pista) { return campoFecha('Fecha', 'fecha', hoy()) + selector('Método', 'metodo', ETQ.metodo_pago, 'transferencia') + campo('Referencia', 'referencia', '', 'placeholder="' + pista + '"'); }
-function formaCliente(c, accion, texto, mas) {
-  var canales = CANALES.concat(c.canal_origen && CANALES.indexOf(c.canal_origen) < 0 ? [c.canal_origen] : []).map(function (x) { return [x, x]; });
-  return forma('cliente-datos', accion, c.id ? { id: c.id, v: c.actualizado_en } : {}, 2, campo('Nombre', 'nombre', c.nombre, 'required', 'todo') + campo('Teléfono', 'telefono', c.telefono, 'type="tel"') + campo('Correo', 'correo', c.correo, 'type="email"') +
-    campoFecha('Nacimiento', 'fecha_nacimiento', c.fecha_nacimiento) + selector('Llegó por', 'canal_origen', canales, c.canal_origen, '—') + area('Notas', 'notas', c.notas) + enviar(texto), mas);
-}
-function formaFila(id, accion, d) { return '<form id="' + id + '" data-accion="' + accion + '" data-fijo="' + esc(JSON.stringify({ id: d.id, v: d.actualizado_en })) + '" style="display:inline"><button class="liga guardar">Guardar</button></form>'; }
-function pagos(l, quitar) {
-  return lista(l.map(function (p) {
-    return '<li><div class="fila"><div><b>' + dinero(p.monto) + '</b><div class="menor">' + [fecha(p.fecha), ETQ.metodo_pago[p.metodo], p.referencia, p.detalle].filter(Boolean).map(esc).join(' · ') + '</div></div>' +
-      (quitar ? boton('Quitar', quitar, { id: p.id }, 'liga tenue', 'data-confirma="¿Quitar este pago de ' + dinero(p.monto) + '?"') : '<span></span>') + '</div></li>';
-  }), 'Sin pagos registrados.');
-}
-function fichas(pantalla, pares) {
-  return pares.map(function (p) { return '<button type="button" class="ficha" data-filtro="' + pantalla + '" data-valor="' + p[0] + '" aria-pressed="' + ((filtros[pantalla] || '') === p[0]) + '">' + p[1] + '</button>'; }).join('');
-}
-function buscador(pista, antes) { return '<div class="filtros">' + (antes || '') + '<input type="search" class="suelto" id="buscar" aria-label="Buscar" placeholder="' + pista + '" style="flex:1;min-width:200px;max-width:320px"></div>'; }
+/*[escenas.js]*/
+/*[pantallas.js]*/
 
 // ===== Dibujo y navegación =====
 var ruta = 'tablero', sucias = {};
@@ -651,8 +168,8 @@ function pendientes() { return sucias; }
 
 function pantallaEntrada(aviso) {
   YO = null; DB = {}; sucias = {};
-  $('#app').innerHTML = '<main class="entrada"><section class="tarjeta"><div class="cuerpo"><h1>Agencia de viajes</h1><p class="menor">Entra con el correo y la contraseña que te dio la dueña.</p><form id="entrar">' + (aviso ? '<p class="error">' + esc(aviso) + '</p>' : '') +
-    campo('Correo', 'correo', '', 'type="email" required autocomplete="username"') + campo('Contraseña', 'clave', '', 'type="password" required autocomplete="current-password"') + '<button class="boton">Entrar</button></form></div></section></main>';
+  $('#app').innerHTML = '<main class="entrada"><div class="vista">' + escena('') + '</div><div class="cuerpo"><h1>Entra a tu agencia</h1><p>Usa el correo y la contraseña que te dio la dueña.</p><form id="entrar">' + (aviso ? '<p class="error">' + esc(aviso) + '</p>' : '') +
+    campo('Correo', 'correo', '', 'type="email" required autocomplete="username"') + campo('Contraseña', 'clave', '', 'type="password" required autocomplete="current-password"') + '<button class="boton">Entrar</button></form></div></main>';
 }
 
 function dibujar(olvidar) {
@@ -660,10 +177,14 @@ function dibujar(olvidar) {
   var partes = ruta.split('/'), nombre = PANTALLAS[partes[0]] ? partes[0] : 'tablero', agencia = uno('agencia', 'agencia') || {};
   var activo = { cliente: 'clientes', 'cliente-nuevo': 'clientes', cotizacion: 'cotizaciones', 'cotizacion-nueva': 'cotizaciones', imprimir: 'cotizaciones', expediente: 'expedientes' }[nombre] || nombre;
   var menuAntes = $('.menu'), corrido = menuAntes ? menuAntes.scrollLeft : 0;
-  $('#app').innerHTML = '<div class="marco"><aside class="lado"><div class="marca"><small>Agencia</small><b>' + esc(agencia.nombre) + '</b></div><nav class="menu" aria-label="Secciones">' +
-    MENU.map(function (m) { return '<a href="#' + m[0] + '" data-ir="' + m[0] + '"' + (activo === m[0] ? ' aria-current="page"' : '') + '>' + icono(m[2]) + m[1] + '</a>'; }).join('') + '</nav><div class="yo"><b>' + esc(YO.nombre) + '</b><small>' + ETQ.rol[YO.rol] + '</small>' + ir('cuenta', 'Cuenta') +
-    (token ? ' · <button type="button" class="liga" data-salir>Salir</button>' : '') + '</div></aside><main class="contenido">' + (INFO.ejemplo ? '<div class="aviso no-imprimir">Estás viendo datos de ejemplo.' + (YO.rol === 'duena' ? ' Puedes quitarlos en ' + ir('cuenta', 'Cuenta') + '.' : '') + '</div>' : '') + PANTALLAS[nombre](partes[1]) + '</main></div>';
-  $('.menu').scrollLeft = corrido;
+  var urgentes = porHacer().filter(function (x) { return x.n === 1; }).length;
+  $('#app').innerHTML = '<div class="marco"><aside class="lado"><div class="marca"><i>' + icono('vuelo') + '</i><b>' + esc(agencia.nombre) + '</b></div><nav class="menu" aria-label="Secciones">' +
+    MENU.map(function (m) { return '<a href="#' + m[0] + '" data-ir="' + m[0] + '"' + (activo === m[0] ? ' aria-current="page"' : '') + '>' + icono(m[0]) + m[1] + (m[0] === 'tablero' && urgentes ? '<em title="Asuntos urgentes">' + urgentes + '</em>' : '') + '</a>'; }).join('') + '</nav><div class="yo">' + avatar(YO.nombre) + '<div><b>' + esc(YO.nombre) + '</b><small>' + ETQ.rol[YO.rol] + '</small>' + ir('cuenta', 'Cuenta') +
+    (token ? ' <button type="button" class="liga" data-salir>Salir</button>' : '') + '</div></div></aside><div style="min-width:0"><div class="barra-sup"><div class="busca">' + icono('buscar') + '<input type="search" id="hallar" autocomplete="off" aria-label="Buscar en todo el sistema" placeholder="Buscar cliente, destino, folio o localizador"><div class="hallados" hidden></div></div>' + ir('cliente-nuevo', 'Nuevo cliente', 'boton sec') + ir('cotizacion-nueva', icono('mas') + 'Cotizar', 'boton') + '</div>' +
+    (INFO.ejemplo && !window.DEMOSTRACION ? '<div class="aviso no-imprimir">Estás viendo datos de ejemplo.' + (YO.rol === 'duena' ? ' Puedes quitarlos en ' + ir('cuenta', 'Cuenta') + '.' : '') + '</div>' : '') + '<main class="contenido">' + PANTALLAS[nombre](partes[1]) + '</main></div></div>';
+  var menu = $('.menu'), aqui = $('[aria-current=page]', menu);
+  menu.scrollLeft = corrido;
+  if (aqui && (aqui.offsetLeft < menu.scrollLeft || aqui.offsetLeft + aqui.offsetWidth > menu.scrollLeft + menu.clientWidth)) menu.scrollLeft = aqui.offsetLeft - 20;
   if (filtros.reservas && partes[1] && nombre === 'reservas') ruta = 'reservas';
   Object.keys(sucias).forEach(function (id) {
     var f = document.getElementById(id); if (!f) return;
@@ -674,7 +195,7 @@ function dibujar(olvidar) {
 function marcar(f) { var fila = f.closest('tr'); if (fila) fila.classList.add('cambiada'); }
 
 function navegar(a, sinHistoria) {
-  sucias = {}; ruta = a || 'tablero';
+  sucias = {}; ruta = a || 'tablero'; $('#tip').hidden = true;
   if (!sinHistoria) historia.poner(ruta);
   dibujar();
   window.scrollTo(0, 0);
@@ -693,8 +214,16 @@ var historia = {
   }
 };
 
+function cerrarVentana() { if ($('#ventana').open) $('#ventana').close(); }
+/** Abre un formulario encima de la pantalla. Cerrarla descarta lo escrito ahí. */
+function abrirForma(que) {
+  var p = que.split('/'), v = $('#ventana');
+  v.className = 'ancha'; v.innerHTML = VENTANAS[p[0]](p[1]); v.showModal();
+  v.onclose = function () { [].forEach.call(v.querySelectorAll('form'), function (f) { delete sucias[f.id]; }); };
+}
 function ventana(html) {
   var v = $('#ventana');
+  v.className = '';
   v.innerHTML = '<form method="dialog">' + html + '</form>';
   v.returnValue = '';
   v.showModal();
@@ -703,6 +232,7 @@ function ventana(html) {
 function confirmar(texto) { return ventana('<p>' + esc(texto) + '</p><div class="acciones"><button class="boton sec" value="no">Cancelar</button><button class="boton" value="si">Continuar</button></div>'); }
 
 function despues(accion, r, destino) {
+  cerrarVentana();
   if (r.recargar) return recargar().then(function (bien) { if (bien) { navegar('tablero'); globo('Listo'); } });
   if (r.volver_a_entrar) { ponerToken(null); pantallaEntrada('Contraseña cambiada. Entra con la nueva.'); return; }
   if (destino && r.id) navegar(destino + '/' + r.id); else dibujar();
@@ -735,11 +265,15 @@ document.addEventListener('submit', function (ev) {
 });
 
 document.addEventListener('click', function (ev) {
-  var t = ev.target.closest('[data-ir],[data-boton],[data-filtro],[data-salir],[data-imprimir]'); if (!t) return;
+  var t = ev.target.closest('[data-ir],[data-abrir],[data-cerrar],[data-boton],[data-filtro],[data-salir],[data-imprimir]'); if (!t) return;
   if (t.dataset.ir) {
     ev.preventDefault();
     if (t.dataset.ir === 'reservas') filtros.reservas = '';
     navegar(t.dataset.ir);
+  } else if (t.dataset.abrir) {
+    abrirForma(t.dataset.abrir);
+  } else if (t.hasAttribute('data-cerrar')) {
+    cerrarVentana();
   } else if (t.dataset.filtro) {
     filtros[t.dataset.filtro] = t.dataset.valor; dibujar();
   } else if (t.hasAttribute('data-imprimir')) {
@@ -757,6 +291,10 @@ document.addEventListener('click', function (ev) {
 
 document.addEventListener('input', function (ev) {
   var c = ev.target;
+  if (c.id === 'hallar') {
+    var caja = $('.hallados'); caja.innerHTML = hallar(c.value); caja.hidden = !caja.innerHTML;
+    return;
+  }
   if (c.id === 'buscar') {
     var q = plano(c.value);
     document.querySelectorAll('[data-busca]').forEach(function (f) { f.hidden = f.dataset.busca.indexOf(q) < 0; });
@@ -776,6 +314,25 @@ document.addEventListener('change', function (ev) {
   }
 });
 
+// Buscador general: Enter abre el primero, Escape o un clic afuera lo cierra.
+document.addEventListener('keydown', function (ev) {
+  var caja = $('.hallados'); if (!caja) return;
+  if (ev.key === 'Escape') caja.hidden = true;
+  if (ev.key === 'Enter' && ev.target.id === 'hallar') { var a = $('a', caja); if (a) a.click(); }
+});
+document.addEventListener('click', function (ev) { var caja = $('.hallados'); if (caja && !ev.target.closest('.busca')) caja.hidden = true; });
+
+// Detalle al pasar el cursor o enfocar una gráfica.
+function mostrarTip(ev) {
+  var t = ev.target.closest && ev.target.closest('[data-tip]'), g = $('#tip');
+  if (!t) { g.hidden = true; return; }
+  g.textContent = t.dataset.tip; g.hidden = false;
+  var r = t.getBoundingClientRect(), x = ev.clientX || r.left + r.width / 2, y = ev.clientY || r.top;
+  g.style.left = Math.max(8, Math.min(x + 12, innerWidth - g.offsetWidth - 8)) + 'px'; g.style.top = Math.max(8, y - g.offsetHeight - 12) + 'px';
+}
+document.addEventListener('mousemove', mostrarTip);
+document.addEventListener('focusin', mostrarTip);
+
 // Al volver a la pestaña se trae lo que hayan capturado los demás, si no hay nada a medio escribir.
 var ultima = Date.now();
 document.addEventListener('visibilitychange', function () {
@@ -788,9 +345,9 @@ function arrancar() {
   llamar('inicio').then(function (r) {
     if (r.ok) { recibir(r); dibujar(); }
     else if (r.codigo === 'sesion') { var tenia = token; ponerToken(null); pantallaEntrada(tenia ? 'Tu sesión terminó. Entra otra vez.' : ''); }
-    else $('#app').innerHTML = '<main class="entrada"><section class="tarjeta"><div class="cuerpo"><h1>Todavía no se puede abrir</h1><p>' + esc(r.error) + '</p></div></section></main>';
+    else $('#app').innerHTML = '<main class="entrada"><div class="vista">' + escena('') + '</div><div class="cuerpo"><h1>Todavía no se puede abrir</h1><p>' + esc(r.error) + '</p></div></main>';
   }, function (e) {
-    $('#app').innerHTML = '<main class="entrada"><section class="tarjeta"><div class="cuerpo"><h1>No se pudo abrir</h1><p>Revisa tu internet y actualiza la página.</p><p class="menor">' + esc(e && e.message) + '</p></div></section></main>';
+    $('#app').innerHTML = '<main class="entrada"><div class="vista">' + escena('') + '</div><div class="cuerpo"><h1>No se pudo abrir</h1><p>Revisa tu internet y actualiza la página.</p><p class="menor">' + esc(e && e.message) + '</p></div></main>';
   });
 }
 historia.empezar(function (inicio) { if (inicio) ruta = inicio; arrancar(); });

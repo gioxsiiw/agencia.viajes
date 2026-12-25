@@ -8,6 +8,8 @@ function datosDeEjemplo_(asesor) {
   var id = function () { return 'ej-' + ('0000' + (++sec)).slice(-4); };
   var t = { proveedores: [], clientes: [], pasajeros: [], cotizaciones: [], cotizacion_servicios: [], expedientes: [], expediente_pasajeros: [], reservas: [], pagos_cliente: [], pagos_proveedor: [] };
   var prov = {}, cli = {}, pax = {};
+  // Algunos cumplen años en los próximos días para que se vea el aviso de cumpleaños.
+  var nacio = function (i, j) { return (1968 + (i * 7 + j * 5) % 35) + dia(j === 0 && i % 3 === 0 ? 6 + i * 2 : 60 + i * 23 + j * 41).slice(4).replace('-02-29', '-02-28'); };
 
   [['aero', 'Aerolínea del Valle', 'aerolinea', 'Mesa de grupos', '55 0000 4000'],
     ['nube', 'Vuelos Nube', 'aerolinea', 'Agencias', '55 0000 8000'],
@@ -27,13 +29,15 @@ function datosDeEjemplo_(asesor) {
     ['lupita', 'Guadalupe Navarro', '33 0000 9090', null, 'Facebook', ['Guadalupe Navarro']],
     ['club', 'Club Deportivo Zapopan', '33 0000 1212', 'club@example.com', 'En persona', ['Ernesto Vidal']],
     ['mariana', 'Mariana Solís', '33 0000 1100', 'mariana@example.com', 'WhatsApp', ['Mariana Solís', 'Iker Solís']],
-    ['javier', 'Javier Ochoa', '33 0000 6543', 'javier@example.com', 'Teléfono', ['Javier Ochoa']]
+    ['javier', 'Javier Ochoa', '33 0000 6543', 'javier@example.com', 'Teléfono', ['Javier Ochoa']],
+    ['renata', 'Renata Fuentes', '33 0000 3141', 'renata@example.com', 'WhatsApp', ['Renata Fuentes', 'Óscar Lira']],
+    ['ibarra', 'Familia Ibarra Luna', '33 0000 5820', 'ibarra@example.com', 'Recomendación', ['Teresa Luna', 'Hugo Ibarra', 'Leo Ibarra', 'Nina Ibarra']]
   ].forEach(function (c, i) {
     cli[c[0]] = id();
     t.clientes.push({ id: cli[c[0]], nombre: c[1], telefono: c[2], correo: c[3], canal_origen: c[4], asesor_id: asesor, creado_en: momento(-150 + i * 12) });
     pax[cli[c[0]]] = c[5].map(function (nombre, j) {
       var p = id();
-      t.pasajeros.push({ id: p, cliente_id: cli[c[0]], nombre: nombre, pasaporte_numero: 'EJ' + (3142857 + i * 97 + j), pasaporte_vence: dia(j === 0 && c[0] === 'rodolfo' ? 120 : 900 + i * 30), creado_en: momento(-150 + i * 12) });
+      t.pasajeros.push({ id: p, cliente_id: cli[c[0]], nombre: nombre, fecha_nacimiento: nacio(i, j), pasaporte_numero: 'EJ' + (3142857 + i * 97 + j), pasaporte_vence: dia(j === 0 && c[0] === 'rodolfo' ? 120 : 900 + i * 30), creado_en: momento(-150 + i * 12) });
       return p;
     });
   });
@@ -84,7 +88,7 @@ function datosDeEjemplo_(asesor) {
     ['vuelo', 'Vuelo redondo GDL–MAD / FCO–GDL', 'aero', 0, 2, 21500, 24900],
     ['tour', 'Circuito de 14 días con hoteles y desayunos', 'euro', 1, 2, 38000, 44500],
     ['seguro', 'Seguro de viaje Schengen', 'seguro', 0, 2, 1500, 2200]
-  ]), -10, 'confirmado', [['confirmada', 'AV5XQ7', -5], ['pendiente', null, 15], ['pendiente', null, 30]],
+  ]), -28, 'confirmado', [['confirmada', 'AV5XQ7', -5], ['pendiente', null, 15], ['pendiente', null, 30]],
   [[30000, -10, 'transferencia'], [25000, -3, 'transferencia']], [[0, 43000, -5]]);
 
   aceptar(cotizar('rodolfo', 'Los Cabos, BCS', -2, 3, 2, 0, 'enviada', -60, [
@@ -107,6 +111,40 @@ function datosDeEjemplo_(asesor) {
     ['traslado', 'Transporte terrestre redondo', 'caribe', 0, 2, 900, 1300]
   ]), -75, 'terminado', [['confirmada', 'OMS-61200', -50], ['confirmada', 'TC-0991', -45]],
   [[20100, -60, 'efectivo']], [[0, 14200, -50], [1, 1800, -45]]);
+
+
+  // Viajes ya hechos: dan historia a las gráficas y a los clientes que repiten.
+  aceptar(cotizar('gomez', 'Mazatlán, Sinaloa', -118, -113, 2, 1, 'enviada', -160, [
+    ['hotel', 'Hotel frente al malecón, 5 noches', 'sol', 0, 1, 16800, 20900],
+    ['traslado', 'Autobús GDL–MZT redondo', 'sol', 0, 3, 1100, 1500]
+  ]), -152, 'terminado', [['confirmada', 'OMS-51018', -130], ['confirmada', 'BUS-2087', -130]],
+  [[10000, -152, 'transferencia'], [15400, -128, 'tarjeta']], [[0, 16800, -130], [1, 3300, -130]]);
+
+  aceptar(cotizar('renata', 'Ciudad de México', -70, -67, 2, 0, 'enviada', -128, [
+    ['vuelo', 'Vuelo redondo GDL–MEX', 'nube', 0, 2, 2600, 3200],
+    ['hotel', 'Hotel en Reforma, 3 noches', 'sol', 0, 1, 9800, 12400],
+    ['tour', 'Teotihuacán y Xochimilco', 'sol', 1, 2, 1100, 1600]
+  ]), -120, 'terminado', [['confirmada', 'VN4T7R', -100], ['confirmada', 'OMS-55340', -90], ['confirmada', 'OMS-55341', -90]],
+  [[22000, -112, 'tarjeta']], [[0, 5200, -100], [1, 9800, -90], [2, 2200, -90]]);
+
+  aceptar(cotizar('ibarra', 'Barrancas del Cobre, Chihuahua', -48, -42, 2, 2, 'enviada', -104, [
+    ['vuelo', 'Vuelo redondo GDL–CUU', 'nube', 0, 4, 4300, 5100],
+    ['tour', 'Tren Chepe con 5 noches de hotel', 'sol', 1, 4, 13900, 16800]
+  ]), -96, 'terminado', [['confirmada', 'VN9QHD', -80], ['confirmada', 'OMS-58802', -70]],
+  [[40000, -96, 'transferencia'], [47600, -72, 'transferencia']], [[0, 17200, -80], [1, 55600, -70]]);
+
+  aceptar(cotizar('renata', 'Mérida, Yucatán', 34, 39, 2, 0, 'enviada', -22, [
+    ['vuelo', 'Vuelo redondo GDL–MID', 'nube', 0, 2, 4100, 4900],
+    ['hotel', 'Hotel boutique en el centro, 5 noches', 'sol', 0, 1, 13200, 16500],
+    ['tour', 'Uxmal y cenotes', 'sol', 2, 2, 1300, 1900]
+  ]), -18, 'confirmado', [['confirmada', 'VN2KXA', -12], ['confirmada', 'OMS-81207', 14], ['pendiente', null, 20]],
+  [[15000, -18, 'efectivo']], [[0, 8200, -12]]);
+
+  cotizar('ibarra', 'Disney Orlando, EUA', 120, 127, 2, 2, 'enviada', -5, [
+    ['vuelo', 'Vuelo redondo GDL–MCO', 'nube', 0, 4, 8900, 10300],
+    ['hotel', 'Hotel cerca de los parques, 7 noches', 'sol', 0, 1, 34000, 39900],
+    ['tour', 'Entradas a parques, 4 días', 'sol', 1, 4, 9800, 11200]
+  ]);
 
   cotizar('lupita', 'Nueva York, EUA', 70, 76, 1, 0, 'enviada', -4, [
     ['vuelo', 'Vuelo redondo GDL–JFK', 'aero', 0, 1, 12800, 14900],
