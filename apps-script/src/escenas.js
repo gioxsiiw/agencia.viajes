@@ -3,7 +3,7 @@
 var CLASES_DESTINO = [
   ['asia', /japon|tokio|kioto|china|corea|seul|tailandia|bangkok|vietnam|bali|asia|singapur/],
   ['parque', /disney|orlando|parque|universal|xcaret/],
-  ['europa', /europa|madrid|paris|roma|italia|espana|francia|londres|barcelona|lisboa|berlin|praga|grecia|atenas|amsterdam|viena/],
+  ['europa', /europa|madrid|paris|roma|italia|espana|compostela|francia|londres|barcelona|lisboa|berlin|praga|grecia|atenas|amsterdam|viena/],
   ['playa', /cancun|playa|cabos|vallarta|huatulco|riviera|tulum|cozumel|acapulco|mazatlan|caribe|holbox|isla|punta cana|habana|cuba|hawai|miami|ixtapa|veracruz|manzanillo|crucero|nayarit|cartagena/],
   ['colonial', /oaxaca|merida|guanajuato|queretaro|puebla|san miguel|morelia|zacatecas|taxco|patzcuaro|chiapas|san cristobal|campeche|valladolid|tequila|cusco|antigua/],
   ['montana', /barrancas|chihuahua|canada|banff|vancouver|patagonia|bariloche|suiza|alpes|nieve|vail|aspen|colorado|monta|sierra|valle de bravo/],
@@ -39,13 +39,13 @@ function tinta(destino) { var c = COLORES[claseDestino(destino)]; return '--c:' 
 var CLAVES = {
   cancun: 'CUN', 'playa del carmen': 'CUN', 'riviera maya': 'CUN', tulum: 'TQO', cozumel: 'CZM', 'los cabos': 'SJD', 'cabo san lucas': 'SJD', 'la paz': 'LAP', 'puerto vallarta': 'PVR', vallarta: 'PVR', mazatlan: 'MZT', huatulco: 'HUX', 'puerto escondido': 'PXM', acapulco: 'ACA', ixtapa: 'ZIH', zihuatanejo: 'ZIH',
   oaxaca: 'OAX', merida: 'MID', 'ciudad de mexico': 'MEX', cdmx: 'MEX', guadalajara: 'GDL', monterrey: 'MTY', tijuana: 'TIJ', queretaro: 'QRO', leon: 'BJX', 'san miguel de allende': 'BJX', guanajuato: 'BJX', puebla: 'PBC', veracruz: 'VER', villahermosa: 'VSA', tuxtla: 'TGZ', 'san cristobal': 'TGZ', chiapas: 'TGZ', chihuahua: 'CUU', 'barrancas del cobre': 'CUU', zacatecas: 'ZCL', morelia: 'MLM',
-  'nueva york': 'NYC', orlando: 'MCO', disney: 'MCO', miami: 'MIA', 'las vegas': 'LAS', 'los angeles': 'LAX', 'san francisco': 'SFO', chicago: 'CHI', houston: 'HOU', dallas: 'DFW', 'san antonio': 'SAT', toronto: 'YTO', vancouver: 'YVR', montreal: 'YMQ', 'la habana': 'HAV', 'punta cana': 'PUJ', panama: 'PTY', bogota: 'BOG', cartagena: 'CTG', medellin: 'MDE', lima: 'LIM', cusco: 'CUZ', 'buenos aires': 'BUE', santiago: 'SCL', 'rio de janeiro': 'RIO',
+  'nueva york': 'NYC', orlando: 'MCO', disney: 'MCO', miami: 'MIA', 'las vegas': 'LAS', 'los angeles': 'LAX', 'san francisco': 'SFO', chicago: 'CHI', houston: 'HOU', dallas: 'DFW', 'san antonio': 'SAT', toronto: 'YTO', vancouver: 'YVR', montreal: 'YMQ', 'la habana': 'HAV', 'punta cana': 'PUJ', panama: 'PTY', bogota: 'BOG', cartagena: 'CTG', medellin: 'MDE', lima: 'LIM', cusco: 'CUZ', 'buenos aires': 'BUE', santiago: 'SCL', 'santiago de compostela': 'SCQ', 'santiago de cuba': 'SCU', 'rio de janeiro': 'RIO',
   madrid: 'MAD', barcelona: 'BCN', paris: 'PAR', roma: 'ROM', londres: 'LON', amsterdam: 'AMS', berlin: 'BER', lisboa: 'LIS', atenas: 'ATH', estambul: 'IST', venecia: 'VCE', milan: 'MIL', florencia: 'FLR', praga: 'PRG', viena: 'VIE', dubai: 'DXB', 'el cairo': 'CAI', tokio: 'TYO', kioto: 'OSA', osaka: 'OSA', seul: 'SEL', bangkok: 'BKK', bali: 'DPS', singapur: 'SIN'
 };
 /** La clave de la primera ciudad que se mencione. Si no se conoce, vacío: nunca se inventa una. */
 function claveDestino(destino) {
-  var t = ' ' + plano(destino).replace(/[^a-z0-9ñ]+/g, ' ') + ' ', donde = 1e9, r = '';
-  Object.keys(CLAVES).forEach(function (k) { var i = t.indexOf(' ' + k + ' '); if (i >= 0 && i < donde) { donde = i; r = CLAVES[k]; } });
+  var t = ' ' + plano(destino).replace(/[^a-z0-9ñ]+/g, ' ') + ' ', donde = 1e9, largo = 0, r = '';
+  Object.keys(CLAVES).forEach(function (k) { var i = t.indexOf(' ' + k + ' '); if (i >= 0 && (i < donde || (i === donde && k.length > largo))) { donde = i; largo = k.length; r = CLAVES[k]; } });
   return r;
 }
 /** Etiqueta de equipaje con la clave del destino. */

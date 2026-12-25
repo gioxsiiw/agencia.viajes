@@ -351,6 +351,8 @@ document.addEventListener('visibilitychange', function () {
 });
 
 function arrancar() {
+  // La primera visita crea la hoja de cálculo: que nadie crea que se trabó.
+  setTimeout(function () { var p = $('.cargando p'); if (p) p.innerHTML = 'Abriendo el sistema…<br><small>La primera vez puede tardar hasta un minuto.</small>'; }, 5000);
   llamar('inicio').then(function (r) {
     if (r.ok) { recibir(r); dibujar(); }
     else if (r.codigo === 'sesion') { var tenia = token; ponerToken(null); pantallaEntrada(tenia ? 'Tu sesión terminó. Entra otra vez.' : ''); }

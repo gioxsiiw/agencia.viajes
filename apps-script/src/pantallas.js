@@ -47,7 +47,8 @@ function tablaHtml(columnas, filas, vacio, clase) {
 function td(v, clase) { return '<td' + (clase ? ' class="' + clase + '"' : '') + '>' + v + '</td>'; }
 function lista(filas, vacio) { return filas.length ? '<ul class="lista">' + filas.join('') + '</ul>' : '<p class="vacio">' + vacio + '</p>'; }
 function cifra(titulo, valor, detalle, ruta, color) {
-  var d = '<b class="' + (color || '') + '">' + String(valor).replace(/\.00$/, '') + '</b><span>' + titulo + '</span>' + (detalle ? '<small>' + detalle + '</small>' : '');
+  valor = String(valor).replace(/\.00$/, '');
+  var d = '<b class="' + (color || '') + (valor.length > 11 ? ' larga' : '') + '">' + valor + '</b><span>' + titulo + '</span>' + (detalle ? '<small>' + detalle + '</small>' : '');
   return ruta ? ir(ruta, d, 'cifra') : '<div class="cifra">' + d + '</div>';
 }
 function proveedores() { return tabla('proveedores').slice().sort(por('nombre')).map(function (p) { return [p.id, p.nombre, ETQ.tipo_proveedor[p.tipo]]; }); }
@@ -57,8 +58,12 @@ function pista(p) { return '<span class="pista"><i class="' + (p >= 100 ? 'lista
 function medidor(nombre, texto, p) { return '<div class="medidor"><div><span>' + nombre + '</span><span class="menor">' + texto + '</span></div>' + pista(p) + '</div>'; }
 function dias(a, b) { var f = function (x) { var p = x.split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]); }; return Math.round((f(b) - f(a)) / 864e5); }
 function cuando(f) { var d = dias(hoy(), f); return d === 0 ? 'hoy' : d === 1 ? 'mañana' : d === -1 ? 'ayer' : d > 0 ? 'en ' + d + ' días' : 'hace ' + -d + ' días'; }
+function rango(x) {
+  if (x.fecha_inicio && x.fecha_fin) return fecha(x.fecha_inicio) + ' al ' + fecha(x.fecha_fin);
+  return x.fecha_inicio ? 'Sale ' + fecha(x.fecha_inicio) + ', regreso por definir' : x.fecha_fin ? 'Regresa ' + fecha(x.fecha_fin) + ', salida por definir' : 'Fechas por definir';
+}
 function breve(f) { if (!f) return 'Sin fecha'; var p = f.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }); }
-function whats(tel) { var n = String(tel || '').replace(/\D/g, ''); if (n.length === 10) n = '52' + n; return n.length > 10 ? 'https://wa.me/' + n : ''; }
+function whats(tel) { var n = String(tel || '').split(/ext|[\/,;]/i)[0].replace(/\D/g, ''); if (n.length === 10) n = '52' + n; return n.length > 10 ? 'https://wa.me/' + n : ''; }
 function contacto(x, clase) {
   var w = whats(x.telefono), c = clase || 'boton sec';
   return (w ? '<a class="' + c + '" target="_blank" rel="noopener" href="' + w + '">' + icono('chat') + 'WhatsApp</a>' : '') + (x.correo ? '<a class="' + c + '" target="_blank" rel="noopener" href="mailto:' + esc(encodeURIComponent(x.correo).replace('%40', '@')) + '">' + icono('correo') + 'Correo</a>' : '');
@@ -133,14 +138,14 @@ function agenda() {
     var ancho = (b - a) / total * 100, texto = '<span><b>' + esc(e.destino.split(/[,:(]/)[0]) + '</b> ' + esc(e.cliente) + (e.estado === 'en_viaje' ? ', de viaje' : '') + '</span>';
     // La barra mide lo que dura el viaje; el nombre va del lado donde hay espacio.
     var caja = reves ? 'right:' + (100 - b / total * 100) + '%;left:0' : 'left:' + a / total * 100 + '%;right:0', zona = reves ? b / total * 100 : 100 - a / total * 100;
-    return '<div class="renglon">' + ir('expediente/' + e.id, '<i style="width:' + ancho / zona * 100 + '%"></i>' + texto, (e.estado === 'en_viaje' ? 'viajando ' : '') + (reves ? 'al-reves' : ''), 'style="' + tinta(e.destino) + ';' + caja + '" data-tip="' + esc(e.folio + ' ' + e.destino + '\n' + fecha(e.fecha_inicio) + ' al ' + fecha(e.fecha_fin)) + '"') + '</div>';
+    return '<div class="renglon">' + ir('expediente/' + e.id, '<i style="width:' + ancho / zona * 100 + '%"></i>' + texto, (e.estado === 'en_viaje' ? 'viajando ' : '') + (reves ? 'al-reves' : ''), 'style="' + tinta(e.destino) + ';' + caja + '" data-tip="' + esc(e.folio + ' ' + e.destino + '\n' + rango(e)) + '"') + '</div>';
   }).join('') + '</div></div>';
 }
 
 function boleto(e, titulo, acciones, nivel) {
   var h = hoy(), sale = e.fecha_inicio, enViaje = e.estado === 'en_viaje' || (sale && sale <= h && e.fecha_fin >= h), d = sale ? dias(h, sale) : null;
-  var cuenta = e.estado === 'cancelado' ? 'Cancelado' : e.estado === 'terminado' ? 'Terminado' : enViaje ? 'Viajando<small>regresa ' + (e.fecha_fin ? cuando(e.fecha_fin) : '') + '</small>' : d == null ? 'Sin fecha' : d < 0 ? 'Ya salió' : d === 0 ? 'Sale hoy' : d + '<small>' + (d === 1 ? 'día' : 'días') + ' para salir</small>';
-  return '<section class="boleto" style="' + tinta(e.destino) + '"><div class="vista">' + escena(e.destino) + '<div><p>' + titulo + '</p><h' + nivel + '>' + esc(e.destino) + '</h' + nivel + '><p>' + ir('cliente/' + e.cliente_id, esc(e.cliente)) + ', ' + plural(viajeros(e.id).length, 'pasajero', 'pasajeros') + '<br>' + (sale ? fecha(sale) + ' al ' + fecha(e.fecha_fin) : 'Fechas por definir') + '</p><div class="acciones">' + acciones + '</div></div></div>' +
+  var cuenta = e.estado === 'cancelado' ? 'Cancelado' : e.estado === 'terminado' ? 'Terminado' : enViaje ? 'Viajando' + (e.fecha_fin ? '<small>regresa ' + cuando(e.fecha_fin) + '</small>' : '') : d == null ? 'Sin fecha' : d < 0 ? 'Ya salió' : d === 0 ? 'Sale hoy' : d + '<small>' + (d === 1 ? 'día' : 'días') + ' para salir</small>';
+  return '<section class="boleto" style="' + tinta(e.destino) + '"><div class="vista">' + escena(e.destino) + '<div><p>' + titulo + '</p><h' + nivel + '>' + esc(e.destino) + '</h' + nivel + '><p>' + ir('cliente/' + e.cliente_id, esc(e.cliente)) + ', ' + plural(viajeros(e.id).length, 'pasajero', 'pasajeros') + '<br>' + rango(e) + '</p><div class="acciones">' + acciones + '</div></div></div>' +
     '<div class="talon">' + etiqueta(e.destino, 'colgada') + '<div class="cuenta"' + (/^\d/.test(cuenta) ? '' : ' style="font-size:30px"') + '>' + cuenta + '</div>' + revisionHtml(e) + '</div></section>';
 }
 function tarjetaViaje(e) {
@@ -162,7 +167,7 @@ var PANTALLAS = {
     var semana = pagar.filter(function (r) { return r.fecha_limite_pago && r.fecha_limite_pago <= hoy(7); });
     var abiertas = tabla('cotizaciones').filter(function (c) { return c.estado === 'borrador' || c.estado === 'enviada'; }).map(verCot);
     var proxima = vigentes().filter(function (e) { return e.estado === 'confirmado' && e.fecha_inicio >= h; }).sort(por('fecha_inicio'))[0], tareas = porHacer();
-    var html = encabezado('Hola, ' + esc((YO.nombre || '').split(' ')[0]), new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, function (c) { return c.toUpperCase(); }) + (tareas.length ? '. Tienes ' + plural(tareas.length, 'asunto por atender', 'asuntos por atender') + '.' : '. Todo está al día.')).replace('class="encabezado"', 'class="encabezado saludo"');
+    var html = encabezado('Hola' + (sinNombre() ? '' : ', ' + esc((YO.nombre || '').split(' ')[0])), new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, function (c) { return c.toUpperCase(); }) + (tareas.length ? '. Tienes ' + plural(tareas.length, 'asunto por atender', 'asuntos por atender') + '.' : tabla('clientes').length ? '. Todo está al día.' : '')).replace('class="encabezado"', 'class="encabezado saludo"');
     if (!tabla('clientes').length) return html + bienvenida();
     if (proxima) html += boleto(proxima, 'Próxima salida', ir('expediente/' + proxima.id, 'Abrir expediente ' + esc(proxima.folio), 'boton sec'), 2);
     html += '<div class="cifras">' +
@@ -266,12 +271,12 @@ var PANTALLAS = {
     var filas = servicios.map(function (s) {
       var f = 'serv-' + s.id, a = ' form="' + f + '"' + no + ' ';
       return '<tr>' + td('<select' + a + 'name="tipo" aria-label="Tipo" style="min-width:88px">' + opciones(ETQ.tipo_servicio, s.tipo) + '</select>') + td('<input' + a + 'name="descripcion" aria-label="Descripción" required value="' + esc(s.descripcion) + '" title="' + esc(s.descripcion) + '" style="min-width:190px">') +
-        td('<select' + a + 'name="proveedor_id" aria-label="Proveedor" style="min-width:110px">' + opciones(provs, s.proveedor_id, 'Sin proveedor') + '</select>') + td('<input' + a + 'name="fecha" aria-label="Fecha" type="date" value="' + esc(s.fecha) + '">') +
+        td('<select' + a + 'name="proveedor_id" aria-label="Proveedor">' + opciones(provs, s.proveedor_id, 'Sin proveedor') + '</select>') + td('<input' + a + 'name="fecha" aria-label="Fecha" type="date" value="' + esc(s.fecha) + '">') +
         td('<input' + a + 'name="cantidad" aria-label="Cantidad" type="number" step="any" min="0.01" required value="' + s.cantidad + '" style="min-width:46px">') + td('<input' + a + 'name="costo_unitario" aria-label="Costo unitario" type="number" step="0.01" min="0" required value="' + s.costo_unitario + '" style="min-width:76px">') +
         td('<input' + a + 'name="precio_unitario" aria-label="Precio unitario" type="number" step="0.01" min="0" required value="' + s.precio_unitario + '" style="min-width:76px">') + td(dinero(s.cantidad * s.precio_unitario), 'num') +
         td(editable ? formaFila(f, 'editarServicio', s) + boton('Quitar', 'quitarServicio', { id: s.id }, 'liga tenue', 'data-confirma="¿Quitar este servicio de la cotización?"') : '') + '</tr>';
     });
-    var html = '<section class="boleto" style="' + tinta(c.destino) + '"><div class="vista">' + escena(c.destino) + '<div><p>Cotización ' + esc(c.folio) + (c.version > 1 ? ', versión ' + c.version : '') + '</p><h1>' + esc(c.destino) + '</h1><p>Para ' + ir('cliente/' + c.cliente_id, esc(c.cliente)) + ', ' + personas(c) + '<br>' + (c.fecha_inicio ? fecha(c.fecha_inicio) + ' al ' + fecha(c.fecha_fin) : 'Fechas por definir') + '</p></div></div>' +
+    var html = '<section class="boleto" style="' + tinta(c.destino) + '"><div class="vista">' + escena(c.destino) + '<div><p>Cotización ' + esc(c.folio) + (c.version > 1 ? ', versión ' + c.version : '') + '</p><h1>' + esc(c.destino) + '</h1><p>Para ' + ir('cliente/' + c.cliente_id, esc(c.cliente)) + ', ' + personas(c) + '<br>' + rango(c) + '</p></div></div>' +
       '<div class="talon">' + etiqueta(c.destino, 'colgada') + '<p class="menor">Precio al cliente</p><div class="cuenta" style="font-size:32px;margin:3px 0">' + dinero(c.precio) + '</div><p class="menor">' + (gente && c.precio ? dinero(c.precio / gente) + ' por persona' : 'Agrega servicios para calcularlo') + '</p><div class="partida" style="margin:14px 0 8px" data-tip="' + esc('Costo ' + dinero(c.costo) + '\nMargen ' + dinero(c.margen)) + '">' + (c.precio > 0 ? '<i style="width:' + pct(c.costo, c.precio) + '%"></i><i class="dos" style="flex:1"></i>' : '') + '</div>' +
       '<ul class="revision" style="margin:0"><li style="grid-template-columns:1fr auto"><span>Costo con proveedores</span><span>' + dinero(c.costo) + '</span></li><li style="grid-template-columns:1fr auto"><b class="' + (c.margen < 0 ? 'rojo' : '') + '">Margen</b><span><b>' + dinero(c.margen) + '</b>' + (c.pct != null ? ' (' + c.pct + '%)' : '') + '</span></li></ul></div></section>';
     html += pasos([['Borrador', 'borrador'], ['Enviada', 'enviada'], c.estado === 'rechazada' ? ['Rechazada', 'rechazada'] : ['Aceptada', 'aceptada'], ['Viaje creado', 'viaje']], c.estado === 'aceptada' ? 'viaje' : c.estado) + '<div class="acciones separa">' + botones + '</div>';
@@ -280,7 +285,7 @@ var PANTALLAS = {
         campoFecha('Fecha', 'fecha', c.fecha_inicio) + campo('Cantidad', 'cantidad', 1, 'type="number" step="any" min="0.01" required') + campoDinero('Costo unitario', 'costo_unitario', '') + campoDinero('Precio unitario', 'precio_unitario', '') + enviar(icono('mas') + 'Agregar servicio')) +
       (provs.length ? '' : '<p class="menor" style="margin-top:10px">Da de alta tus proveedores en ' + ir('proveedores', 'Proveedores') + ' para elegirlos aquí.</p>') + '</div>' : ''), 'separa', true, '<small>' + plural(servicios.length, 'servicio', 'servicios') + '</small>');
     html += '<div class="rejilla r32">' + tarjeta('Datos del viaje', editable ? forma('cot-datos', 'editarCotizacion', { id: id, v: c.actualizado_en }, 3, camposViaje(c) + enviar('Guardar datos', 'sec')) :
-      '<dl class="datos"><div><dt>Fechas</dt><dd>' + fecha(c.fecha_inicio) + ' al ' + fecha(c.fecha_fin) + '</dd></div><div><dt>Pasajeros</dt><dd>' + personas(c) + '</dd></div><div style="grid-column:1/-1"><dt>Notas</dt><dd style="white-space:pre-line;font-weight:400">' + esc(c.notas || 'Sin notas') + '</dd></div></dl>') +
+      '<dl class="datos"><div><dt>Fechas</dt><dd>' + rango(c) + '</dd></div><div><dt>Pasajeros</dt><dd>' + personas(c) + '</dd></div><div style="grid-column:1/-1"><dt>Notas</dt><dd style="white-space:pre-line;font-weight:400">' + esc(c.notas || 'Sin notas') + '</dd></div></dl>') +
       '<div class="rejilla">' + tarjeta('En qué se va el precio', tendidas(Object.keys(tipos).map(function (t) { return [ETQ.tipo_servicio[t], tipos[t], dinero(tipos[t])]; }).sort(function (a, b) { return b[1] - a[1]; }), 'Todavía no hay servicios.')) + versiones(c) + '</div></div>';
     return html;
   },
@@ -288,7 +293,7 @@ var PANTALLAS = {
   imprimir: function (id) {
     var base = uno('cotizaciones', id); if (!base) return noEsta();
     var c = verCot(base), a = uno('agencia', 'agencia') || {}, gente = c.adultos + c.menores, noches = c.fecha_inicio && c.fecha_fin ? dias(c.fecha_inicio, c.fecha_fin) : 0;
-    return '<div class="no-imprimir encabezado" style="max-width:800px;margin:0 auto 14px">' + ir('cotizacion/' + id, 'Volver a la cotización') + '<button type="button" class="boton" data-imprimir>Imprimir o guardar PDF</button></div>' +
+    return '<div class="no-imprimir encabezado" style="max-width:800px;margin:0 auto 14px">' + ir('cotizacion/' + id, 'Volver a la cotización') + '<button type="button" class="boton" data-imprimir>Imprimir o guardar PDF</button></div>' + (sinAgencia() ? '<p class="no-imprimir error" style="max-width:800px;margin:0 auto 14px">Esta cotización todavía dice “Mi agencia”. ' + (YO.rol === 'duena' ? 'Pon el nombre de tu agencia en ' + ir('cuenta', 'Cuenta') + ' antes de mandarla.' : 'Pide a la dueña que ponga el nombre en Cuenta.') + '</p>' : '') +
       '<article class="papel"><div class="cab"><div><b>' + esc(a.nombre) + '</b><div class="menor">' + [a.telefono, a.correo].filter(Boolean).map(esc).join('<br>') + '</div></div><div style="text-align:right"><strong>Cotización ' + esc(c.folio) + (c.version > 1 ? ' v' + c.version : '') + '</strong><div class="menor">' + fecha(local(c.creado_en)) + '</div>' + (c.vigencia ? '<div class="menor">Vigente hasta ' + fecha(c.vigencia) + '</div>' : '') + '</div></div>' +
       '<div class="portada" style="' + tinta(c.destino) + '">' + escena(c.destino) + '<h1>' + esc(c.destino) + '</h1></div><div class="int"><dl><div><dt>Preparada para</dt><dd>' + esc(c.cliente) + '</dd></div><div><dt>Salida</dt><dd>' + (c.fecha_inicio ? fecha(c.fecha_inicio) : 'Por definir') + '</dd></div><div><dt>Regreso</dt><dd>' + (c.fecha_fin ? fecha(c.fecha_fin) : 'Por definir') + (noches > 0 ? '<div class="menor" style="font-weight:400">' + plural(noches, 'noche', 'noches') + '</div>' : '') + '</dd></div><div><dt>Viajan</dt><dd>' + personas(c) + '</dd></div></dl>' +
       '<h2>Tu viaje incluye</h2>' + de('cotizacion_servicios', 'cotizacion_id', id).sort(por('orden')).map(function (s) {
@@ -318,7 +323,7 @@ var PANTALLAS = {
     de('expediente_pasajeros', 'expediente_id', id).forEach(function (x) { van[x.pasajero_id] = 1; });
     var filas = res.map(function (r) {
       var f = 'res-' + r.id, a = ' form="' + f + '" ', vencida = r.fecha_limite_pago && r.fecha_limite_pago < h && r.saldo > 0 && r.estado !== 'cancelada';
-      return '<tr class="' + (r.estado === 'cancelada' ? 'apagada' : '') + '">' + td('<div class="quien" style="min-width:190px">' + redondo(r.tipo) + '<div>' + esc(r.descripcion) + '</div></div>') + td('<select' + a + 'name="proveedor_id" aria-label="Proveedor" style="min-width:104px">' + opciones(provs, r.proveedor_id, 'Sin proveedor') + '</select>') +
+      return '<tr class="' + (r.estado === 'cancelada' ? 'apagada' : '') + '">' + td('<div class="quien" style="min-width:190px">' + redondo(r.tipo) + '<div>' + esc(r.descripcion) + '</div></div>') + td('<select' + a + 'name="proveedor_id" aria-label="Proveedor">' + opciones(provs, r.proveedor_id, 'Sin proveedor') + '</select>') +
         td('<input' + a + 'name="localizador" aria-label="Localizador" placeholder="Clave" value="' + esc(r.localizador) + '" style="min-width:88px">') + td('<select' + a + 'name="estado" aria-label="Estado" style="min-width:104px">' + opciones(ETQ.estado_reserva, r.estado) + '</select>') +
         td('<input' + a + 'name="costo" aria-label="Costo" type="number" step="0.01" min="0" required value="' + r.costo + '" style="min-width:68px">') + td('<input' + a + 'name="fecha_servicio" aria-label="Fecha del servicio" type="date" value="' + esc(r.fecha_servicio) + '">') +
         td('<input' + a + 'name="fecha_limite_pago" aria-label="Límite de pago" type="date" class="' + (vencida ? 'rojo' : '') + '" value="' + esc(r.fecha_limite_pago) + '">') + td(r.saldo > 0 ? dinero(r.saldo) : '<span class="verde">Pagado</span>', 'num') + td(formaFila(f, 'editarReserva', r)) + '</tr>';
@@ -406,8 +411,8 @@ var PANTALLAS = {
   cuenta: function () {
     var a = uno('agencia', 'agencia') || {}, duena = YO.rol === 'duena';
     var html = encabezado('Cuenta y agencia', 'Tus datos, los de la agencia y quién puede entrar', INFO.hoja && !window.DEMOSTRACION ? '<a class="boton sec" target="_blank" rel="noopener" href="' + esc(INFO.hoja) + '">Abrir la hoja de cálculo</a>' : '') + '<div class="rejilla r2 separa">';
-    html += tarjeta('Datos de la agencia', duena ? forma('agencia', 'editarAgencia', { v: a.actualizado_en }, 2, campo('Nombre', 'nombre', a.nombre, 'required', 'todo') + campo('Teléfono', 'telefono', a.telefono, 'type="tel"') + campo('Correo', 'correo', a.correo, 'type="email"') + enviar('Guardar', 'sec')) + '<p class="menor" style="margin-top:10px">Aparecen en la cotización que ve el cliente.</p>' : '<p>' + esc(a.nombre) + '</p>');
-    html += tarjeta('Mis datos', '<div class="quien separa"><div><b>' + esc(YO.nombre) + '</b><p class="menor">' + ETQ.rol[YO.rol] + ', ' + esc(YO.correo) + '</p></div></div>' + forma('mi-nombre', 'editarMiNombre', {}, 1, campo('Nombre', 'nombre', YO.nombre, 'required') + enviar('Guardar', 'sec')) + '<div class="arriba">' + (INFO.propietario ? '<p class="menor">Entras con tu cuenta de Google porque tú publicaste el sistema. No necesitas contraseña.</p>' :
+    html += tarjeta('Datos de la agencia', duena ? forma('agencia', 'editarAgencia', { v: a.actualizado_en }, 2, campo('Nombre', 'nombre', a.nombre, 'required', 'todo') + campo('Teléfono', 'telefono', a.telefono, 'type="tel"', 'todo') + campo('Correo', 'correo', a.correo, 'type="email"', 'todo') + enviar('Guardar', 'sec')) + '<p class="menor" style="margin-top:10px">Aparecen en la cotización que ve el cliente.</p>' : '<p>' + esc(a.nombre) + '</p>');
+    html += tarjeta('Mis datos', '<div class="quien separa"><div><b>' + esc(YO.nombre) + '</b><p class="menor">' + ETQ.rol[YO.rol] + ', ' + esc(YO.correo) + '</p></div></div>' + forma('mi-nombre', 'editarMiNombre', {}, 1, campo('Nombre', 'nombre', YO.nombre, 'required', 'todo') + enviar('Guardar', 'sec')) + '<div class="arriba">' + (INFO.propietario ? '<p class="menor">Entras con tu cuenta de Google porque tú publicaste el sistema. No necesitas contraseña.</p>' :
       forma('mi-clave', 'cambiarMiClave', {}, 2, campo('Nueva contraseña', 'clave', '', 'type="password" minlength="8" required autocomplete="new-password"') + campo('Repítela', 'repetir', '', 'type="password" minlength="8" required autocomplete="new-password"') + enviar('Cambiar contraseña', 'sec'))) + '</div>') + '</div>';
     html += tarjeta('Equipo', tablaHtml(['Persona', 'Rol', '>Viajes vendidos', '>Ventas', 'Acceso', ''], tabla('perfiles').slice().sort(por('nombre')).map(function (u) {
       var v = de('expedientes', 'asesor_id', u.id).filter(function (e) { return e.estado !== 'cancelado'; });
@@ -426,7 +431,7 @@ var PANTALLAS = {
 var VENTANAS = {
   proveedor: function (id) {
     var p = id ? uno('proveedores', id) || {} : {};
-    return '<h2>' + (id ? 'Editar proveedor' : 'Nuevo proveedor') + '</h2>' + forma('prov-datos', id ? 'editarProveedor' : 'crearProveedor', id ? { id: id, v: p.actualizado_en } : {}, 2, campo('Nombre', 'nombre', p.nombre, 'required', 'todo') + selector('Tipo', 'tipo', ETQ.tipo_proveedor, p.tipo || 'hotel') + campo('Contacto', 'contacto', p.contacto) + campo('Teléfono', 'telefono', p.telefono, 'type="tel"') + campo('Correo', 'correo', p.correo, 'type="email"') +
+    return '<h2>' + (id ? 'Editar proveedor' : 'Nuevo proveedor') + '</h2>' + forma('prov-datos', id ? 'editarProveedor' : 'crearProveedor', id ? { id: id, v: p.actualizado_en } : {}, 2, campo('Nombre', 'nombre', p.nombre, 'required', 'todo') + selector('Tipo', 'tipo', ETQ.tipo_proveedor, p.tipo || 'hotel') + campo('Contacto', 'contacto', p.contacto) + campo('Teléfono', 'telefono', p.telefono, 'type="tel"') + campo('Correo', 'correo', p.correo, 'type="email"', 'todo') +
       '<div class="todo acciones"><button type="button" class="boton sec" data-cerrar>Cancelar</button><button class="boton">Guardar proveedor</button></div>');
   }
 };
@@ -450,9 +455,15 @@ function cumples() {
   });
   return l.length ? tarjeta('Cumpleaños cercanos', lista(l.sort(por('f')).slice(0, 5).map(function (x) { return '<li>' + ir('cliente/' + x.c, '<div class="quien"><b>' + esc(x.n) + '</b></div><div class="menor">' + breve(x.f) + '</div>', 'fila') + '</li>'; }), '')) : '';
 }
+/** Recién instalado: la agencia y la dueña todavía llevan los nombres que puso el sistema. */
+function sinAgencia() { return (uno('agencia', 'agencia') || {}).nombre === 'Mi agencia'; }
+function sinNombre() { return YO.nombre === String(YO.correo).split('@')[0]; }
 function bienvenida() {
-  return '<section class="boleto" style="' + tinta('') + '"><div class="vista">' + escena('') + '<div><p>Tu sistema está listo</p><h2>Empieza con tu primer cliente</h2><p>O carga datos de ejemplo para conocer cada pantalla. Los puedes quitar después.</p><div class="acciones">' + ir('cliente-nuevo', icono('mas') + 'Primer cliente', 'boton') + (YO.rol === 'duena' ? boton('Cargar datos de ejemplo', 'cargarEjemplo', {}) : '') + '</div></div></div>' +
-    '<div class="talon"><b style="font:700 18px var(--titulo)">Así funciona</b><ul class="revision"><li>' + icono('clientes') + '<span>Registra al cliente y a quienes viajan</span></li><li>' + icono('cotizaciones') + '<span>Arma la cotización con costo y precio</span></li><li>' + icono('expedientes') + '<span>Si acepta, se crea su viaje</span></li><li>' + icono('pagos') + '<span>Registra pagos y confirma reservas</span></li></ul>' + (YO.rol === 'duena' ? '<p style="margin-top:14px">' + ir('cuenta', 'Poner el nombre de mi agencia') + '</p>' : '') + '</div></section>';
+  var duena = YO.rol === 'duena', falta = duena && sinAgencia(), ejemplo = duena ? boton('Ver con datos de ejemplo', 'cargarEjemplo', {}) : '';
+  var listo = falta ? ['Ponle el nombre de tu agencia', 'Va en la cotización que recibe el cliente, junto con tu teléfono y correo.', ir('cuenta', 'Poner mis datos', 'boton') + ir('cliente-nuevo', 'Primer cliente', 'boton sec')] :
+    ['Empieza con tu primer cliente', duena ? 'También puedes ver cada pantalla con datos de ejemplo y quitarlos después.' : 'Después podrás hacerle su primera cotización.', ir('cliente-nuevo', icono('mas') + 'Primer cliente', 'boton') + ejemplo];
+  return '<section class="boleto" style="' + tinta('') + '"><div class="vista">' + escena('') + '<div><p>Tu sistema está listo</p><h2>' + listo[0] + '</h2><p>' + listo[1] + '</p><div class="acciones">' + listo[2] + '</div></div></div>' +
+    '<div class="talon"><b style="font:700 18px var(--titulo)">Así funciona</b><ul class="revision"><li>' + icono('clientes') + '<span>Registra al cliente y a quienes viajan</span></li><li>' + icono('cotizaciones') + '<span>Arma la cotización con costo y precio</span></li><li>' + icono('expedientes') + '<span>Si acepta, se crea su viaje</span></li><li>' + icono('pagos') + '<span>Registra pagos y confirma reservas</span></li></ul></div></section>';
 }
 function noEsta() { return encabezado('No se encontró') + '<p>Puede que alguien lo haya quitado. ' + ir('tablero', 'Volver al tablero') + '</p>'; }
 function personas(c) { return plural(c.adultos, 'adulto', 'adultos') + (c.menores ? ' y ' + plural(c.menores, 'menor', 'menores') : ''); }
@@ -463,7 +474,7 @@ function camposViaje(c) {
 function camposPago(ejemplo) { return campoFecha('Fecha', 'fecha', hoy()) + selector('Método', 'metodo', ETQ.metodo_pago, 'transferencia') + campo('Referencia', 'referencia', '', 'placeholder="' + ejemplo + '"'); }
 function formaCliente(c, accion, texto, mas) {
   var canales = CANALES.concat(c.canal_origen && CANALES.indexOf(c.canal_origen) < 0 ? [c.canal_origen] : []).map(function (x) { return [x, x]; });
-  return forma('cliente-datos', accion, c.id ? { id: c.id, v: c.actualizado_en } : {}, 2, campo('Nombre', 'nombre', c.nombre, 'required', 'todo') + campo('Teléfono', 'telefono', c.telefono, 'type="tel"') + campo('Correo', 'correo', c.correo, 'type="email"') +
+  return forma('cliente-datos', accion, c.id ? { id: c.id, v: c.actualizado_en } : {}, 2, campo('Nombre', 'nombre', c.nombre, 'required', 'todo') + campo('Teléfono', 'telefono', c.telefono, 'type="tel"', 'todo') + campo('Correo', 'correo', c.correo, 'type="email"', 'todo') +
     campoFecha('Nacimiento', 'fecha_nacimiento', c.fecha_nacimiento) + selector('Llegó por', 'canal_origen', canales, c.canal_origen, 'Sin registrar') + area('Notas', 'notas', c.notas) + enviar(texto), mas);
 }
 function formaFila(id, accion, d) { return '<form id="' + id + '" data-accion="' + accion + '" data-fijo="' + esc(JSON.stringify({ id: d.id, v: d.actualizado_en })) + '" style="display:inline"><button class="liga guardar">Guardar</button></form>'; }
