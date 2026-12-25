@@ -5,10 +5,12 @@ No hay que instalar nada en la computadora: se pega un archivo en script.google.
 
 ## Instalar
 
+Se instala en la cuenta de Google de la dueña de la agencia: la cuenta que publica se queda con la hoja y entra como dueña. La guía completa, con la prueba previa y la lista de revisión, está en `instalacion/index.html`.
+
 1. Copia todo `dist/Codigo.gs`.
 2. Abre https://script.google.com/create, borra lo que trae, pega el código y guarda.
 3. **Implementar > Nueva implementación > Aplicación web**. Ejecutar como: **Yo**. Acceso: **Cualquier usuario con cuenta de Google**. Autoriza.
-4. Abre la dirección `/exec` con la misma cuenta. La primera visita crea la hoja "Agencia de viajes - Base de datos".
+4. Abre la dirección `/exec` con la misma cuenta. La primera visita crea la hoja "Agencia de viajes - Base de datos", vacía, y pide los datos de la agencia.
 
 Para actualizar: pega el código nuevo en el mismo proyecto y usa **Administrar implementaciones > editar > Nueva versión**. La dirección y los datos se conservan.
 
