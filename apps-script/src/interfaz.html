@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agencia de viajes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asap:wght@400;500;600;700&family=Sansita:wght@700;800&display=swap">
+<style>
+/*[estilos.css]*/
+</style>
+</head>
+<body>
+<div id="trabajando" hidden></div>
+<div id="app"><div class="cargando"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 13.500L3 11l1.500-1.500 7 .5L16 5.500c1-1 3-1.500 3.500-1s0 2.500-1 3.500L14 12.500l.5 7L13 21l-2.500-7.500z"/></svg><p>Abriendo el sistema…</p></div></div>
+<div id="globo" role="status" aria-live="polite" hidden></div>
+<div id="tip" hidden></div>
+<dialog id="ventana"></dialog>
+
+<script>
+(function () {
+'use strict';
+
+// ===== Utilidades =====
+var ETQ = {
+  tipo_servicio: { vuelo: 'Vuelo', hotel: 'Hotel', traslado: 'Traslado', tour: 'Tour', seguro: 'Seguro', otro: 'Otro' },
+  tipo_proveedor: { aerolinea: 'Aerolínea', hotel: 'Hotel', operador: 'Operador', transporte: 'Transporte', seguro: 'Seguro', otro: 'Otro' },
+  estado_cotizacion: { borrador: 'Borrador', enviada: 'Enviada', aceptada: 'Aceptada', rechazada: 'Rechazada' },
+  estado_expediente: { confirmado: 'Confirmado', en_viaje: 'En viaje', terminado: 'Terminado', cancelado: 'Cancelado' },
+  estado_reserva: { pendiente: 'Pendiente', confirmada: 'Confirmada', cancelada: 'Cancelada' },
+  metodo_pago: { efectivo: 'Efectivo', transferencia: 'Transferencia', tarjeta: 'Tarjeta', otro: 'Otro' },
+  rol: { duena: 'Dueña', asesor: 'Asesor' }
+};
+var CANALES = ['WhatsApp', 'Facebook', 'Instagram', 'Teléfono', 'Recomendación', 'En persona', 'Página web', 'Otro'];
+var $ = function (s, raiz) { return (raiz || document).querySelector(s); };
+var formatoMXN = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+function dinero(n) { return formatoMXN.format(Number(n) || 0); }
+function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+function r2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function hoy(mas) { var d = new Date(); d.setDate(d.getDate() + (mas || 0)); return iso(d); }
+function local(momento) { return momento ? iso(new Date(momento)) : null; }
+function fecha(f) {
+  if (!f) return '—';
+  var p = f.slice(0, 10).split('-').map(Number);
+  return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function suma(l, f) { return r2(l.reduce(function (s, x) { return s + Number(f(x)); }, 0)); }
+function por(campo, desc) {
+  return function (a, b) {
+    var x = a[campo], y = b[campo];
+    if (x === y) return 0;
+    if (x == null) return 1; if (y == null) return -1;
+    return (x < y ? -1 : 1) * (desc ? -1 : 1);
+  };
+}
+function plano(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
+
+// ===== Datos en memoria y cálculos =====
+var DB = {}, YO = null, INFO = {}, indices = {};
+function tabla(t) { return DB[t] || []; }
+function uno(t, id) {
+  if (!indices[t]) { indices[t] = {}; tabla(t).forEach(function (x) { indices[t][x.id] = x; }); }
+  return indices[t][id] || null;
+}
+function de(t, campo, id) { return tabla(t).filter(function (x) { return x[campo] === id; }); }
+function nombreDe(t, id) { var x = uno(t, id); return x ? x.nombre : ''; }
+
+function recibir(r) {
+  DB = r.datos; indices = {}; INFO = { propietario: r.propietario, hoja: r.hoja, ejemplo: r.ejemplo };
+  YO = uno('perfiles', r.perfil_id);
+}
+function aplicar(cambios) {
+  Object.keys(cambios || {}).forEach(function (t) {
+    var c = cambios[t], fuera = {};
+    c.quitar.forEach(function (id) { fuera[id] = 1; });
+    var lista = tabla(t).filter(function (x) { return !fuera[x.id]; });
+    c.poner.forEach(function (n) {
+      if (fuera[n.id]) return;
+      var i = lista.findIndex(function (x) { return x.id === n.id; });
+      if (i < 0) lista.push(n); else lista[i] = n;
+    });
+    DB[t] = lista;
+  });
+  indices = {};
+  if (YO) YO = uno('perfiles', YO.id) || YO;
+}
+function verCot(c) {
+  var s = de('cotizacion_servicios', 'cotizacion_id', c.id);
+  var precio = suma(s, function (x) { return r2(x.cantidad * x.precio_unitario); }), costo = suma(s, function (x) { return r2(x.cantidad * x.costo_unitario); });
+  return Object.assign({}, c, { cliente: nombreDe('clientes', c.cliente_id), precio: precio, costo: costo, margen: r2(precio - costo), pct: precio > 0 ? Math.round((precio - costo) / precio * 1000) / 10 : null });
+}
+function verRes(r) {
+  var e = uno('expedientes', r.expediente_id), pagado = suma(de('pagos_proveedor', 'reserva_id', r.id), function (p) { return p.monto; });
+  return Object.assign({}, r, { exp: e, proveedor: nombreDe('proveedores', r.proveedor_id), pagado: pagado, saldo: r2(r.costo - pagado) });
+}
+function verExp(e) {
+  var res = de('reservas', 'expediente_id', e.id).map(verRes), pagado = suma(de('pagos_cliente', 'expediente_id', e.id), function (p) { return p.monto; });
+  var costo = suma(res.filter(function (r) { return r.estado !== 'cancelada'; }), function (r) { return r.costo; });
+  return Object.assign({}, e, { cliente: nombreDe('clientes', e.cliente_id), pagado: pagado, saldo: r2(e.total - pagado), costo: costo, pagadoProv: suma(res, function (r) { return r.pagado; }), utilidad: r2(e.total - costo) });
+}
+// Lo que se debe a proveedores: sin reservas ni expedientes cancelados.
+function porPagar() {
+  return tabla('reservas').filter(function (r) { var e = uno('expedientes', r.expediente_id); return e && e.estado !== 'cancelado' && r.estado !== 'cancelada'; }).map(verRes);
+}
+function porCobrar() { return tabla('expedientes').filter(function (e) { return e.estado !== 'cancelado'; }).map(verExp).filter(function (e) { return e.saldo > 0; }).sort(por('fecha_inicio')); }
+
+// ===== Comunicación con el servidor =====
+var LLAVE = 'agencia_sesion', token = null, enCurso = 0;
+try { token = localStorage.getItem(LLAVE); } catch (e) {}
+function ponerToken(t) { token = t; try { t ? localStorage.setItem(LLAVE, t) : localStorage.removeItem(LLAVE); } catch (e) {} }
+
+function llamar(accion, datos) {
+  enCurso++; $('#trabajando').hidden = false;
+  return new Promise(function (bien, mal) {
+    google.script.run
+      .withSuccessHandler(function (t) { try { bien(JSON.parse(t)); } catch (e) { mal(e); } })
+      .withFailureHandler(mal)
+      .api({ token: token, accion: accion, datos: datos || {} });
+  }).finally(function () { enCurso--; $('#trabajando').hidden = enCurso === 0; });
+}
+
+var relojGlobo;
+function globo(texto, malo) {
+  var g = $('#globo');
+  g.textContent = texto; g.className = malo ? 'malo' : ''; g.hidden = false;
+  clearTimeout(relojGlobo); relojGlobo = setTimeout(function () { g.hidden = true; }, malo ? 7000 : 2600);
+}
+
+function recargar() {
+  return llamar('inicio').then(function (r) {
+    if (!r.ok) { if (r.codigo === 'sesion') pantallaEntrada(); else globo(r.error, true); return false; }
+    recibir(r); return true;
+  });
+}
+
+/** Guarda un cambio y vuelve a dibujar. Devuelve el resultado, o null si no se guardó. */
+function guardar(accion, datos, formaId) {
+  return llamar(accion, datos).then(function (r) {
+    if (r.ok) {
+      if (formaId) delete pendientes()[formaId];
+      aplicar(r.cambios);
+      return r.resultado || {};
+    }
+    if (r.codigo === 'sesion') { ponerToken(null); pantallaEntrada('Tu sesión terminó. Entra otra vez.'); return null; }
+    if (r.codigo === 'conflicto' || r.codigo === 'no_existe') cerrarVentana();
+    globo(r.error, true);
+    if (r.codigo === 'conflicto' || r.codigo === 'no_existe') return recargar().then(function (bien) { if (bien) dibujar(formaId); return null; });
+    return null;
+  }, function () {
+    // Sin respuesta no se sabe si alcanzó a guardarse: se vuelve a leer antes de dejar repetir.
+    cerrarVentana();
+    return recargar().then(function (bien) {
+      if (bien) dibujar();
+      globo('Se cortó la conexión. Revisa si el cambio quedó guardado antes de repetirlo.', true);
+      return null;
+    }, function () { globo('No hay conexión. Revisa tu internet y actualiza la página antes de repetir.', true); return null; });
+  });
+}
+
+/*[escenas.js]*/
+/*[pantallas.js]*/
+/*[controles.js]*/
+
+// ===== Dibujo y navegación =====
+var ruta = 'tablero', sucias = {};
+/** Lo escrito en formularios que todavía no se guarda. Así guardar una fila no borra lo que ibas escribiendo en otra. */
+function pendientes() { return sucias; }
+
+function pantallaEntrada(aviso) {
+  YO = null; DB = {}; sucias = {};
+  $('#app').innerHTML = '<main class="entrada"><div class="vista">' + escena('') + '</div><div class="cuerpo"><h1>Entra a tu agencia</h1><p>Usa el correo y la contraseña que te dio la dueña.</p><form id="entrar">' + (aviso ? '<p class="error">' + esc(aviso) + '</p>' : '') +
+    campo('Correo', 'correo', '', 'type="email" required autocomplete="username"') + campo('Contraseña', 'clave', '', 'type="password" required autocomplete="current-password"') + '<button class="boton">Entrar</button></form></div></main>';
+}
+
+function dibujar(olvidar) {
+  cerrarPanel();
+  if (olvidar) delete sucias[olvidar];
+  var partes = ruta.split('/'), nombre = PANTALLAS[partes[0]] ? partes[0] : 'tablero', agencia = uno('agencia', 'agencia') || {};
+  var activo = { cliente: 'clientes', 'cliente-nuevo': 'clientes', cotizacion: 'cotizaciones', 'cotizacion-nueva': 'cotizaciones', imprimir: 'cotizaciones', expediente: 'expedientes' }[nombre] || nombre;
+  var menuAntes = $('.menu'), corrido = menuAntes ? menuAntes.scrollLeft : 0;
+  var urgentes = porHacer().filter(function (x) { return x.n === 1; }).length;
+  $('#app').innerHTML = '<div class="marco"><header class="cabeza"><div class="marca">' + SELLO + '<span>' + esc(agencia.nombre) + '</span>' + '</div><div class="busca">' + icono('buscar') + '<input type="search" id="hallar" autocomplete="off" aria-label="Buscar en todo el sistema" placeholder="Buscar cliente, destino, folio o localizador"><div class="hallados" hidden></div></div>' +
+    '<div class="yo"><span>' + esc(YO.nombre) + '</span> ' + ir('cuenta', 'Cuenta', '', nombre === 'cuenta' ? 'aria-current="page"' : '') + (token ? ' <button type="button" class="liga" data-salir>Salir</button>' : '') + '</div><nav class="menu" aria-label="Secciones">' +
+    MENU.map(function (m) { return '<a href="#' + m[0] + '" data-ir="' + m[0] + '"' + (activo === m[0] ? ' aria-current="page"' : '') + '>' + m[1] + (m[0] === 'tablero' && urgentes ? '<em title="Asuntos urgentes">' + urgentes + '</em>' : '') + '</a>'; }).join('') + '</nav><div class="atajos">' + ir('cliente-nuevo', 'Nuevo cliente') + ir('cotizacion-nueva', icono('mas') + 'Cotizar', 'boton') + '</div></header><div>' +
+    (INFO.ejemplo && !window.DEMOSTRACION ? '<div class="aviso no-imprimir">Estás viendo datos de ejemplo.' + (YO.rol === 'duena' ? ' Puedes quitarlos en ' + ir('cuenta', 'Cuenta') + '.' : '') + '</div>' : '') + '<main class="contenido">' + PANTALLAS[nombre](partes[1]) + '</main></div></div>';
+  var menu = $('.menu'), aqui = $('[aria-current=page]', menu);
+  menu.scrollLeft = corrido;
+  if (aqui && (aqui.offsetLeft < menu.scrollLeft || aqui.offsetLeft + aqui.offsetWidth > menu.scrollLeft + menu.clientWidth)) menu.scrollLeft = aqui.offsetLeft - 20;
+  if (filtros.reservas && partes[1] && nombre === 'reservas') ruta = 'reservas';
+  Object.keys(sucias).forEach(function (id) {
+    var f = document.getElementById(id); if (!f) return;
+    Object.keys(sucias[id]).forEach(function (n) { if (f.elements[n]) f.elements[n].value = sucias[id][n]; });
+    marcar(f);
+  });
+  vestir($('#app'));
+}
+function marcar(f) { var fila = f.closest('tr'); if (fila) fila.classList.add('cambiada'); }
+
+function navegar(a, sinHistoria) {
+  sucias = {}; ruta = a || 'tablero'; $('#tip').hidden = true;
+  if (!sinHistoria) historia.poner(ruta);
+  dibujar();
+  window.scrollTo(0, 0);
+}
+var enGoogle = typeof google !== 'undefined' && google.script && google.script.history;
+var historia = {
+  poner: function (r) { try { enGoogle ? google.script.history.push({ r: r }, {}, r) : (location.hash = r); } catch (e) {} },
+  empezar: function (listo) {
+    if (enGoogle) {
+      google.script.history.setChangeHandler(function (e) { if (YO) navegar(e.location.hash || 'tablero', true); });
+      google.script.url.getLocation(function (l) { listo(l.hash); });
+    } else {
+      window.addEventListener('hashchange', function () { var h = location.hash.slice(1) || 'tablero'; if (YO && h !== ruta) navegar(h, true); });
+      listo(location.hash.slice(1));
+    }
+  }
+};
+
+function cerrarVentana() { if ($('#ventana').open) $('#ventana').close(); }
+/** Abre un formulario encima de la pantalla. Cerrarla descarta lo escrito ahí. */
+function abrirForma(que) {
+  var p = que.split('/'), v = $('#ventana');
+  v.className = 'ancha'; v.innerHTML = VENTANAS[p[0]](p[1]); vestir(v); v.showModal();
+  v.onclose = function () { [].forEach.call(v.querySelectorAll('form'), function (f) { delete sucias[f.id]; }); };
+}
+function ventana(html) {
+  var v = $('#ventana');
+  v.className = '';
+  v.innerHTML = '<form method="dialog">' + html + '</form>';
+  v.returnValue = '';
+  v.showModal();
+  return new Promise(function (r) { v.onclose = function () { r(v.returnValue === 'si'); }; });
+}
+function confirmar(texto) { return ventana('<p>' + esc(texto) + '</p><div class="acciones"><button class="boton sec" value="no">Cancelar</button><button class="boton" value="si">Continuar</button></div>'); }
+
+function despues(accion, r, destino) {
+  cerrarVentana();
+  if (r.recargar) return recargar().then(function (bien) { if (bien) { navegar('tablero'); globo('Listo'); } });
+  if (r.volver_a_entrar) { ponerToken(null); pantallaEntrada('Contraseña cambiada. Entra con la nueva.'); return; }
+  if (destino && r.id) navegar(destino + '/' + r.id); else dibujar();
+  if (r.clave) ventana('<h2>Contraseña temporal</h2><p>Para ' + esc(r.correo) + '. Cópiala ahora: no se vuelve a mostrar. Podrá cambiarla en Cuenta.</p><div class="clave">' + esc(r.clave) + '</div><div class="acciones"><button class="boton" value="si">Ya la copié</button></div>');
+  else globo('Guardado');
+}
+
+function ocupar(elementos, si) { elementos.forEach(function (b) { b.disabled = si; }); }
+
+document.addEventListener('submit', function (ev) {
+  var f = ev.target;
+  if (f.id === 'entrar') {
+    ev.preventDefault();
+    var b = $('button', f), d = Object.fromEntries(new FormData(f)); b.disabled = true;
+    llamar('entrar', d).then(function (r) {
+      if (!r.ok) { pantallaEntrada(r.error); $('#entrar').elements.correo.value = d.correo; return; }
+      ponerToken(r.token); recibir(r); dibujar();
+    }, function () { pantallaEntrada('No hay conexión. Intenta de nuevo.'); });
+    return;
+  }
+  if (!f.dataset.accion) return;
+  ev.preventDefault();
+  var datos = Object.assign({}, Object.fromEntries(new FormData(f)), JSON.parse(f.dataset.fijo)), destino = f.dataset.despues, botones = [].slice.call(f.querySelectorAll('button'));
+  if (botones.some(function (b) { return b.disabled; })) return;
+  var tope = f.dataset.tope;
+  if (f.id === 'pago-proveedor') { var r = uno('reservas', datos.reserva_id); if (r) tope = verRes(r).saldo; }
+  var seguir = tope !== undefined && Number(datos.monto) > Number(tope) ? confirmar('El monto es mayor que lo que falta por pagar (' + dinero(Math.max(0, tope)) + '). ¿Registrarlo así?') : Promise.resolve(true);
+  ocupar(botones, true);
+  seguir.then(function (si) { return si ? guardar(f.dataset.accion, datos, f.id) : null; }).then(function (r) { if (r) despues(f.dataset.accion, r, destino); else ocupar(botones, false); });
+});
+
+document.addEventListener('click', function (ev) {
+  var t = ev.target.closest('[data-ir],[data-abrir],[data-cerrar],[data-boton],[data-desde],[data-filtro],[data-salir],[data-imprimir]'); if (!t) return;
+  if (t.dataset.ir) {
+    ev.preventDefault();
+    if (t.dataset.ir === 'reservas') filtros.reservas = '';
+    navegar(t.dataset.ir);
+  } else if (t.dataset.abrir) {
+    abrirForma(t.dataset.abrir);
+  } else if (t.hasAttribute('data-cerrar')) {
+    cerrarVentana();
+  } else if (t.dataset.desde) {
+    filtros.pagos = { desde: t.dataset.desde, hasta: t.dataset.hasta }; dibujar();
+  } else if (t.dataset.filtro) {
+    filtros[t.dataset.filtro] = t.dataset.valor; dibujar();
+  } else if (t.hasAttribute('data-imprimir')) {
+    if (window.DEMOSTRACION) globo('En tu sistema aquí se abre la ventana para imprimir o guardar como PDF.'); else window.print();
+  } else if (t.hasAttribute('data-salir')) {
+    llamar('salir').catch(function () {}).then(function () { ponerToken(null); arrancar(); });
+  } else if (t.dataset.boton) {
+    var accion = t.dataset.boton;
+    // Aceptar o enviar con cambios sin guardar usaría los datos viejos.
+    if (/^(aceptar|duplicar|estado)Cotizacion$/.test(accion) && Object.keys(sucias).length) { globo('Tienes cambios sin guardar en esta cotización. Guárdalos primero.', true); return; }
+    t.disabled = true;
+    (t.dataset.confirma ? confirmar(t.dataset.confirma) : Promise.resolve(true)).then(function (si) { return si ? guardar(accion, JSON.parse(t.dataset.fijo)) : null; }).then(function (r) { if (r) despues(accion, r, t.dataset.despues); else t.disabled = false; });
+  }
+});
+
+document.addEventListener('input', function (ev) {
+  var c = ev.target;
+  if (c.id === 'hallar') {
+    var caja = $('.hallados'); caja.innerHTML = hallar(c.value); caja.hidden = !caja.innerHTML;
+    return;
+  }
+  if (c.id === 'buscar') {
+    var q = plano(c.value);
+    document.querySelectorAll('[data-busca]').forEach(function (f) { f.hidden = f.dataset.busca.indexOf(q) < 0; });
+    return;
+  }
+  if (c.form && c.form.dataset.accion && c.name && c.type !== 'password') {
+    (sucias[c.form.id] = sucias[c.form.id] || {})[c.name] = c.value; marcar(c.form);
+  }
+});
+
+document.addEventListener('change', function (ev) {
+  var c = ev.target;
+  if (c.dataset.periodo && c.value) {
+    var pp = filtros.pagos; pp[c.dataset.periodo] = c.value;
+    if (pp.desde > pp.hasta) pp.hasta = pp.desde;
+    dibujar();
+  }
+  if (c.dataset.viaja) {
+    c.disabled = true;
+    guardar('ponerPasajeroEnViaje', { expediente_id: c.dataset.exp, pasajero_id: c.dataset.viaja, viaja: c.checked }).then(function (r) { if (r) globo('Guardado'); else c.checked = !c.checked; c.disabled = false; });
+  }
+});
+
+// Buscador general: Enter abre el primero, Escape o un clic afuera lo cierra.
+document.addEventListener('keydown', function (ev) {
+  var caja = $('.hallados'); if (!caja) return;
+  if (ev.key === 'Escape') caja.hidden = true;
+  if (ev.key === 'Enter' && ev.target.id === 'hallar') { var a = $('a', caja); if (a) a.click(); }
+});
+document.addEventListener('click', function (ev) { var caja = $('.hallados'); if (caja && !ev.target.closest('.busca')) caja.hidden = true; });
+
+// Detalle al pasar el cursor o enfocar una gráfica.
+function mostrarTip(ev) {
+  var t = ev.target.closest && ev.target.closest('[data-tip]'), g = $('#tip');
+  if (!t) { g.hidden = true; return; }
+  g.textContent = t.dataset.tip; g.hidden = false;
+  var r = t.getBoundingClientRect(), x = ev.clientX || r.left + r.width / 2, y = ev.clientY || r.top;
+  g.style.left = Math.max(8, Math.min(x + 12, innerWidth - g.offsetWidth - 8)) + 'px'; g.style.top = Math.max(8, y - g.offsetHeight - 12) + 'px';
+}
+document.addEventListener('mousemove', mostrarTip);
+document.addEventListener('focusin', mostrarTip);
+
+// Al volver a la pestaña se trae lo que hayan capturado los demás, si no hay nada a medio escribir.
+var ultima = Date.now();
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden || !YO || enCurso || Object.keys(sucias).length || $('#ventana').open || Date.now() - ultima < 60000) return;
+  ultima = Date.now();
+  recargar().then(function (bien) { if (bien && !Object.keys(sucias).length && !$('#ventana').open) dibujar(); }, function () {});
+});
+
+function arrancar() {
+  // La primera visita crea la hoja de cálculo: que nadie crea que se trabó.
+  setTimeout(function () { var p = $('.cargando p'); if (p) p.innerHTML = 'Abriendo el sistema…<br><small>La primera vez puede tardar hasta un minuto.</small>'; }, 5000);
+  llamar('inicio').then(function (r) {
+    if (r.ok) { recibir(r); dibujar(); }
+    else if (r.codigo === 'sesion') { var tenia = token; ponerToken(null); pantallaEntrada(tenia ? 'Tu sesión terminó. Entra otra vez.' : ''); }
+    else $('#app').innerHTML = '<main class="entrada"><div class="vista">' + escena('') + '</div><div class="cuerpo"><h1>Todavía no se puede abrir</h1><p>' + esc(r.error) + '</p></div></main>';
+  }, function (e) {
+    $('#app').innerHTML = '<main class="entrada"><div class="vista">' + escena('') + '</div><div class="cuerpo"><h1>No se pudo abrir</h1><p>Revisa tu internet y actualiza la página.</p><p class="menor">' + esc(e && e.message) + '</p></div></main>';
+  });
+}
+historia.empezar(function (inicio) { if (inicio) ruta = inicio; arrancar(); });
+})();
+</script>
+</body>
+</html>
