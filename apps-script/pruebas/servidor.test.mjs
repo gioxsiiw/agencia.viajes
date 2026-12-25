@@ -1,0 +1,201 @@
+// node --test pruebas/*.test.mjs   (corre sobre dist/Codigo.gs, el mismo archivo que se pega en Google)
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+
+const leer = (r) => readFileSync(new URL(r, import.meta.url), "utf8");
+const crearGoogle = new Function(leer("./google-simulado.js") + "; return crearGoogle;")();
+const codigo = leer("../dist/Codigo.gs");
+
+function sistema() {
+  const g = crearGoogle({ propietario: "gio@example.com", visitante: "gio@example.com", sha256: (t) => [...createHash("sha256").update(t).digest()].map((b) => (b > 127 ? b - 256 : b)) });
+  const nombres = ["SpreadsheetApp", "LockService", "PropertiesService", "CacheService", "Session", "Utilities", "HtmlService"];
+  const { api, doGet } = new Function(...nombres, "console", codigo + "; return { api, doGet };")(...nombres.map((n) => g[n]), { error() {} });
+  const s = {
+    g, doGet, token: null, api: (accion, datos) => JSON.parse(api({ token: s.token, accion, datos })),
+    bien(accion, datos) { const r = s.api(accion, datos); assert.equal(r.ok, true, `${accion}: ${r.error}`); return r; },
+    mal(accion, datos, patron) { const r = s.api(accion, datos); assert.equal(r.ok, false, `${accion} debió fallar`); assert.match(r.error, patron); return r; },
+    datos: () => s.bien("inicio").datos,
+    hoja: (t) => Object.values(g.estado.libros)[0].getSheetByName(t),
+  };
+  return s;
+}
+const VIAJE = { destino: "Cancún", fecha_inicio: "2027-03-01", fecha_fin: "2027-03-06", adultos: "2", menores: "0" };
+function conCotizacion(s) {
+  const cliente = s.bien("crearCliente", { nombre: "Ana", telefono: "+52 33 1111 2222" }).resultado.id;
+  const cot = s.bien("crearCotizacion", { ...VIAJE, cliente_id: cliente }).resultado.id;
+  s.bien("crearServicio", { cotizacion_id: cot, tipo: "vuelo", descripcion: "Vuelo", cantidad: "3", costo_unitario: "1000.10", precio_unitario: "1,200.35" });
+  return { cliente, cot };
+}
+
+test("solo doGet y api quedan expuestas al navegador", () => {
+  const publicas = [...codigo.matchAll(/^function (\w+)/gm)].map((m) => m[1]).filter((n) => !n.endsWith("_"));
+  assert.deepEqual(publicas, ["doGet", "api"]);
+});
+
+test("la primera visita de la cuenta dueña crea una sola hoja; un extraño no puede", () => {
+  const s = sistema();
+  s.g.estado.visitante = "";
+  assert.equal(s.mal("inicio", {}, /cuenta de Google que lo publicó/).codigo, "sin_instalar");
+  s.g.estado.visitante = "gio@example.com";
+  const r = s.bien("inicio");
+  s.bien("inicio");
+  assert.equal(Object.keys(s.g.estado.libros).length, 1);
+  assert.equal(r.datos.perfiles[0].rol, "duena");
+  assert.equal(Object.keys(r.datos).length, 12);
+  assert.match(s.doGet().html, /<!DOCTYPE html>[\s\S]*<\/html>/);
+});
+
+test("flujo completo: cliente, cotización, expediente, reservas y pagos", () => {
+  const s = sistema(); s.bien("inicio");
+  const { cot } = conCotizacion(s);
+  const exp = s.bien("aceptarCotizacion", { id: cot }).resultado.id;
+  assert.equal(s.bien("aceptarCotizacion", { id: cot }).resultado.id, exp, "aceptar dos veces no duplica");
+  let d = s.datos();
+  assert.equal(d.expedientes.length, 1);
+  assert.equal(d.expedientes[0].folio, "EXP-0001");
+  assert.equal(d.expedientes[0].total, 3601.05);
+  assert.equal(d.reservas[0].costo, 3000.3);
+  assert.equal(d.expediente_pasajeros.length, 1);
+  assert.equal(d.cotizaciones[0].estado, "aceptada");
+  s.bien("crearPagoCliente", { expediente_id: exp, monto: "1000", fecha: "2027-01-05", metodo: "efectivo" });
+  s.bien("crearPagoProveedor", { reserva_id: d.reservas[0].id, monto: "500", metodo: "transferencia" });
+  d = s.datos();
+  assert.equal(d.pagos_cliente[0].monto, 1000);
+  assert.equal(d.pagos_cliente[0].fecha, "2027-01-05");
+  s.bien("quitarPagoCliente", { id: d.pagos_cliente[0].id });
+  assert.equal(s.datos().pagos_cliente.length, 0);
+});
+
+test("una cotización aceptada ya no se modifica, pero se puede duplicar", () => {
+  const s = sistema(); s.bien("inicio");
+  const { cot } = conCotizacion(s);
+  const servicio = s.datos().cotizacion_servicios[0];
+  s.bien("aceptarCotizacion", { id: cot });
+  s.mal("editarServicio", { ...servicio, precio_unitario: 1 }, /ya está aceptada/);
+  s.mal("quitarServicio", { id: servicio.id }, /ya está aceptada/);
+  s.mal("estadoCotizacion", { id: cot, estado: "borrador" }, /no puede pasar/);
+  const v2 = s.bien("duplicarCotizacion", { id: cot }).resultado.id;
+  const v3 = s.bien("duplicarCotizacion", { id: v2 }).resultado.id;
+  const d = s.datos(), q = d.cotizaciones.find((c) => c.id === v3);
+  assert.deepEqual([q.version, q.folio, q.estado], [3, "COT-0003", "borrador"]);
+  assert.equal(d.cotizacion_servicios.length, 3);
+});
+
+test("rechaza datos inválidos y no acepta cotizaciones vacías", () => {
+  const s = sistema(); s.bien("inicio");
+  s.mal("crearCliente", { nombre: "  " }, /Falta el nombre/);
+  s.mal("crearCliente", { nombre: "A", correo: "no-es-correo" }, /correo/);
+  s.mal("crearCliente", { nombre: "A", fecha_nacimiento: "2027-02-31" }, /fecha/);
+  const cliente = s.bien("crearCliente", { nombre: "A" }).resultado.id;
+  s.mal("crearCotizacion", { ...VIAJE, cliente_id: cliente, fecha_fin: "2027-02-01" }, /regreso/);
+  s.mal("crearCotizacion", { ...VIAJE, cliente_id: "otro" }, /cliente/);
+  const cot = s.bien("crearCotizacion", { ...VIAJE, cliente_id: cliente }).resultado.id;
+  s.mal("aceptarCotizacion", { id: cot }, /al menos un servicio/);
+  s.mal("toString", {}, /desconocida/);
+});
+
+test("los textos vuelven igual: teléfonos, ceros y fórmulas", () => {
+  const s = sistema(); s.bien("inicio");
+  for (const nombre of ['=IMPORTXML("http://x")', "+52", "-5", "@algo", "007", "2027-01-01"]) {
+    const id = s.bien("crearCliente", { nombre, notas: "línea 1\nlínea 2" }).resultado.id;
+    const c = s.datos().clientes.find((x) => x.id === id);
+    assert.equal(c.nombre, nombre);
+    assert.equal(c.notas, "línea 1\nlínea 2");
+  }
+});
+
+test("tolera ediciones a mano en la hoja: columnas movidas, fechas convertidas y filas vacías", () => {
+  const s = sistema(); s.bien("inicio");
+  s.bien("crearCliente", { nombre: "Ana", fecha_nacimiento: "1990-05-20" });
+  const h = s.hoja("clientes");
+  h.filas.forEach((f) => f.unshift(f.pop()));
+  h.formatos = {};
+  h.filas[1][h.filas[0].indexOf("fecha_nacimiento")] = new Date("1990-05-20T06:00:00Z");
+  h.filas[1][h.filas[0].indexOf("telefono")] = 3311112222;
+  h.filas.push(h.filas[0].map(() => ""));
+  const c = s.datos().clientes[0];
+  assert.deepEqual([c.nombre, c.fecha_nacimiento, c.telefono], ["Ana", "1990-05-20", "3311112222"]);
+  s.bien("editarCliente", { ...c, v: c.actualizado_en, nombre: "Ana María" });
+  assert.equal(s.datos().clientes[0].nombre, "Ana María");
+});
+
+test("dos personas editando lo mismo: la segunda recibe aviso y no encima el cambio", () => {
+  const s = sistema(); s.bien("inicio");
+  s.bien("crearCliente", { nombre: "Ana" });
+  const c = s.datos().clientes[0];
+  s.bien("editarCliente", { ...c, v: c.actualizado_en, nombre: "Ana 1" });
+  assert.equal(s.mal("editarCliente", { ...c, v: c.actualizado_en, nombre: "Ana 2" }, /Otra persona/).codigo, "conflicto");
+  assert.equal(s.datos().clientes[0].nombre, "Ana 1");
+  s.g.estado.candado = true;
+  assert.equal(s.mal("crearCliente", { nombre: "B" }, /otro guardado/).codigo, "ocupado");
+});
+
+test("asesor: entra con contraseña y no puede hacer lo que es de la dueña", () => {
+  const s = sistema(); s.bien("inicio");
+  const { cot } = conCotizacion(s);
+  s.bien("aceptarCotizacion", { id: cot });
+  const alta = s.bien("crearUsuario", { nombre: "Diego", correo: "Diego@example.com", rol: "asesor" }).resultado;
+  assert.ok(!JSON.stringify(s.hoja("perfiles").filas).includes(alta.clave));
+  s.g.estado.visitante = "";
+  s.mal("inicio", {}, /correo y contraseña/);
+  s.mal("crearCliente", { nombre: "X" }, /correo y contraseña/);
+  s.mal("entrar", { correo: "diego@example.com", clave: "otra" }, /incorrectos/);
+  const r = s.bien("entrar", { correo: "diego@example.com", clave: alta.clave });
+  assert.equal(r.hoja, undefined);
+  assert.ok(!/CLAVE_|SECRETO/.test(JSON.stringify(r)));
+  s.token = r.token;
+  s.bien("crearCliente", { nombre: "Cliente de Diego" });
+  const reserva = r.datos.reservas[0].id;
+  s.mal("crearPagoProveedor", { reserva_id: reserva, monto: 5 }, /Solo la dueña/);
+  for (const a of ["quitarPagoProveedor", "editarAgencia", "crearUsuario", "editarUsuario", "claveNueva", "cargarEjemplo", "borrarEjemplo"]) s.mal(a, {}, /Solo la dueña/);
+  assert.equal(s.bien("cambiarMiClave", { clave: "nueva-clave-1", repetir: "nueva-clave-1" }).resultado.volver_a_entrar, true);
+  s.mal("inicio", {}, /correo y contraseña/);
+  s.token = s.bien("entrar", { correo: "diego@example.com", clave: "nueva-clave-1" }).token;
+  // La dueña le quita el acceso: su sesión abierta deja de servir.
+  const tokenDiego = s.token; s.token = null; s.g.estado.visitante = "gio@example.com";
+  const yo = s.bien("inicio").perfil_id, diego = s.datos().perfiles.find((p) => p.nombre === "Diego").id;
+  s.mal("editarUsuario", { id: yo, rol: "asesor", activo: true }, /siempre es dueña/);
+  s.bien("editarUsuario", { id: diego, rol: "asesor", activo: false });
+  s.g.estado.visitante = ""; s.token = tokenDiego;
+  s.mal("inicio", {}, /correo y contraseña/);
+});
+
+test("cinco contraseñas malas bloquean el correo", () => {
+  const s = sistema(); s.bien("inicio");
+  const { clave } = s.bien("crearUsuario", { nombre: "D", correo: "d@example.com", rol: "asesor" }).resultado;
+  for (let i = 0; i < 5; i++) s.mal("entrar", { correo: "d@example.com", clave: "x" }, /incorrectos/);
+  s.mal("entrar", { correo: "d@example.com", clave }, /Demasiados intentos/);
+});
+
+test("datos de ejemplo: se cargan una vez y al quitarlos se conserva lo propio", () => {
+  const s = sistema(); s.bien("inicio");
+  s.bien("cargarEjemplo");
+  s.mal("cargarEjemplo", {}, /vacío/);
+  let d = s.datos();
+  assert.equal(d.expedientes.length, 5);
+  for (const e of d.expedientes) {
+    const pagado = d.pagos_cliente.filter((p) => p.expediente_id === e.id).reduce((a, p) => a + p.monto, 0);
+    assert.ok(pagado <= e.total, `${e.folio} pagado de más`);
+  }
+  const prov = d.proveedores[0].id;
+  const { cot } = conCotizacion(s);
+  s.bien("crearServicio", { cotizacion_id: cot, tipo: "hotel", descripcion: "Hotel", proveedor_id: prov, cantidad: 1, costo_unitario: 1, precio_unitario: 2 });
+  s.mal("borrarEjemplo", { confirmacion: "si" }, /BORRAR/);
+  s.bien("borrarEjemplo", { confirmacion: "borrar" });
+  d = s.datos();
+  assert.deepEqual(d.clientes.map((c) => c.nombre), ["Ana"]);
+  assert.deepEqual([d.cotizaciones.length, d.cotizacion_servicios.length, d.expedientes.length, d.reservas.length, d.pagos_cliente.length, d.pagos_proveedor.length, d.expediente_pasajeros.length], [1, 2, 0, 0, 0, 0, 0]);
+  assert.deepEqual(d.proveedores.map((p) => p.id), [prov], "se queda el proveedor que ya usa una cotización propia");
+});
+
+test("más filas de las que trae una hoja nueva", () => {
+  const s = sistema(); s.bien("inicio");
+  s.hoja("clientes").max = 3; s.hoja("pasajeros").max = 3;
+  for (let i = 0; i < 8; i++) s.bien("crearCliente", { nombre: "C" + i });
+  assert.equal(s.datos().clientes.length, 8);
+  s.hoja("pasajeros").max = 9;
+  s.datos().pasajeros.forEach((p) => s.bien("quitarPasajero", { id: p.id }));
+  assert.equal(s.datos().pasajeros.length, 0);
+});

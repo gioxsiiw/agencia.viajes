@@ -1,0 +1,39 @@
+# Sistema de agencia en Google Apps Script
+
+App web de Google Apps Script que guarda todo en una hoja de cálculo privada de Google Sheets.
+No hay que instalar nada en la computadora: se pega un archivo en script.google.com y se publica.
+
+## Instalar
+
+1. Copia todo `dist/Codigo.gs`.
+2. Abre https://script.google.com/create, borra lo que trae, pega el código y guarda.
+3. **Implementar > Nueva implementación > Aplicación web**. Ejecutar como: **Yo**. Acceso: **Cualquier usuario con cuenta de Google**. Autoriza.
+4. Abre la dirección `/exec` con la misma cuenta. La primera visita crea la hoja "Agencia de viajes - Base de datos".
+
+Para actualizar: pega el código nuevo en el mismo proyecto y usa **Administrar implementaciones > editar > Nueva versión**. La dirección y los datos se conservan.
+
+## Cómo funciona
+
+- `src/servidor.js`: reglas, validación, acceso y lectura/escritura de hojas. El navegador solo puede llamar `doGet` y `api`; las funciones que terminan en `_` son privadas.
+- `src/interfaz.html`: las pantallas. Carga los datos una vez y cada guardado devuelve solo lo que cambió, para no releer las hojas en cada clic.
+- `src/ejemplo.js`: datos de ejemplo.
+- `construir.mjs`: junta todo en `dist/Codigo.gs` y arma `dist/demo.html`.
+- `instalacion/index.html`: guía con botón de copiar (necesita `dist/Codigo.gs` a un lado como `codigo.txt`).
+
+| Tema | Decisión |
+|---|---|
+| Quién ve la hoja | Solo la cuenta que publicó. La app se ejecuta como esa cuenta, así que nadie más necesita permiso. |
+| Entrar | La cuenta que publicó entra sola. Los demás usan correo y contraseña, porque en cuentas de Gmail Google no le dice a la app quién la visita. |
+| Contraseñas | Derivadas con sal y una clave secreta, en las propiedades del script, no en la hoja. La sesión dura 6 horas sin uso. |
+| Guardados simultáneos | `LockService`: uno a la vez. Si dos personas editan el mismo registro, la segunda recibe un aviso. |
+| Roles | Solo la dueña registra pagos a proveedores, administra usuarios y edita la agencia. |
+| Varias agencias | Una instalación por agencia. No hay plataforma compartida. |
+
+## Cambios
+
+```bash
+node construir.mjs                      # siempre después de tocar src/
+node --test pruebas/*.test.mjs          # corre sobre dist/Codigo.gs
+```
+
+Las pruebas usan `pruebas/google-simulado.js`, una imitación de los servicios de Google. No sustituyen una prueba en una cuenta real.
