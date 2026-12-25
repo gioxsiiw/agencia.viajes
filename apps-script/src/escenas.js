@@ -11,55 +11,42 @@ var CLASES_DESTINO = [
 ];
 function claseDestino(d) { var t = plano(d); for (var i = 0; i < CLASES_DESTINO.length; i++) if (CLASES_DESTINO[i][1].test(t)) return CLASES_DESTINO[i][0]; return 'mundo'; }
 
+/** Colores de cada clase de destino: fondo, líneas y figura. El mismo color sigue al viaje en etiquetas, calendario y tarjetas. */
+var COLORES = {
+  playa: ['#0f55b0', '#22a7dd', '#ffc21a'], colonial: ['#b02a12', '#f07a1c', '#ffd64f'], europa: ['#4b2a8c', '#8b63d9', '#ffb9cf'], asia: ['#b5002b', '#f2566a', '#ffffff'],
+  montana: ['#17633a', '#4eae5b', '#ffe06a'], ciudad: ['#2b0f2e', '#7d3f86', '#ffc21a'], parque: ['#086d70', '#2fc0b4', '#ff9cc7'], mundo: ['#d4006a', '#ff7bb5', '#ffc21a']
+};
+/** Silueta de cada clase, apoyada abajo y a la derecha de un lienzo de 400 x 160, y lo que se dibuja encima. */
+var FIGURAS = {
+  playa: ['M303 160C305 130 308 112 316 92L323 94C317 114 315 134 316 160zM319 94C300 74 280 78 268 98C284 90 302 90 319 94zM319 94C296 88 278 100 276 122C290 106 304 98 319 94zM319 94C312 66 290 56 270 64C290 68 306 78 319 94zM319 94C326 66 348 56 368 66C348 70 332 80 319 94zM319 94C338 76 360 82 370 104C354 94 336 92 319 94zM319 94C340 90 356 104 356 126C346 108 334 100 319 94z', ''],
+  colonial: ['M254 160V92H258V78Q269 62 280 78V92H284V104Q310 58 336 104V92H340V78Q351 62 362 78V92H366V160z', '<path d="M300 160V134Q310 120 320 134V160zM265 98h8v14h-8zM347 98h8v14h-8zM303 100a7 7 0 1 0 14 0 7 7 0 1 0-14 0zM254 118h112v4H254z"/>'],
+  europa: ['M306 60H314L320 104H326V110H322Q328 140 344 160H326Q318 138 310 138T294 160H276Q292 140 298 110H294V104H300z', '<path d="M303 90h14l1 5h-16zM298 117h24l1 5h-26z"/>'],
+  asia: ['M307 48H313V62Q326 74 346 76L340 84H332V96Q346 106 360 107L353 116H340V128Q356 138 374 139L366 149H350V160H270V149H254L246 139Q264 138 280 128V116H267L260 107Q274 106 288 96V84H280L274 76Q294 74 307 62z', '<path d="M288 84h44v5h-44zM280 116h60v5h-60zM270 149h80v4h-80zM303 160v-9h14v9z"/>'],
+  montana: ['M222 160L270 92L288 116L322 62L384 160z', '<path d="M322 62L303 92L313 88L321 98L330 88L341 92zM270 92L259 107L267 105L273 111L282 108z"/>'],
+  ciudad: ['M248 160V104H270V84H292V160zM292 160V66H300V54H306V66H324V160zM324 160V96L350 84V160zM350 160V114H374V160z', '<path d="M299 74h6v8h-6zM311 74h6v8h-6zM299 90h6v8h-6zM311 90h6v8h-6zM299 106h6v8h-6zM311 106h6v8h-6zM299 122h6v8h-6zM311 122h6v8h-6zM255 112h8v6h-8zM255 126h8v6h-8zM277 94h8v6h-8zM277 110h8v6h-8zM277 126h8v6h-8zM333 106h8v6h-8zM333 120h8v6h-8zM333 134h8v6h-8zM358 124h8v6h-8zM358 138h8v6h-8z"/>'],
+  parque: ['M264 104a46 46 0 1 0 92 0 46 46 0 1 0-92 0zM304 104L288 160H298L310 118L322 160H332L316 104z', '<g fill="none" stroke="currentColor" stroke-width="3.500"><circle cx="310" cy="104" r="36"/><path d="M310 68v72M274 104h72M284.500 78.500l51 51M335.500 78.500l-51 51"/></g><circle cx="310" cy="104" r="7"/>'],
+  mundo: ['M306 58Q312 46 318 58V88L364 116V127L318 113V139L331 149V157L312 151L293 157V149L306 139V113L260 127V116L306 88z', '<path d="M308 64q4-6 8 0v5h-8z"/>']
+};
+/** Cartel del destino: la silueta y su eco en líneas concéntricas. */
 function escena(destino) {
-  var R = function (x, y, w, h, c, r) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"' + (r ? ' rx="' + r + '"' : '') + '/>'; };
-  var C = function (x, y, r, c) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + c + '"/>'; };
-  var P = function (d, c, mas) { return '<path d="' + d + '" fill="' + c + '" ' + (mas || '') + '/>'; };
-  var nube = function (x, y, e) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + e + ')">' + P('M0 20a11 11 0 0 1 9-19 15 15 0 0 1 27-2 12 12 0 0 1 17 11 6 6 0 0 1 0 10z', '#fff', 'opacity=".85"') + '</g>'; };
-  var ventanas = function (x, y, cols, filas, c) { var s = ''; for (var i = 0; i < cols; i++) for (var j = 0; j < filas; j++) if ((i * 3 + j * 5) % 4) s += R(x + i * 9, y + j * 12, 4, 6, c); return s; };
-  var palmera = function (x, y, e) {
-    return '<g transform="translate(' + x + ' ' + y + ') scale(' + e + ')">' + P('M-3 0C2-26 1-52 10-76l5 2C8-50 9-24 5 0z', '#8a5a3b') +
-      P('M12-75C-4-92-24-88-34-70-20-78-4-78 12-75zM12-75C0-98 8-110-10-114 12-118 20-98 12-75zM12-75C24-98 44-98 56-82 40-86 26-84 12-75zM12-75C34-80 48-68 50-48 40-64 28-72 12-75zM12-75C-8-72-18-60-18-42-10-58 0-68 12-75z', '#12705a') + '</g>';
-  };
-  var dibujos = {
-    playa: function () {
-      return R(0, 0, 400, 160, '#a9dfe6') + C(292, 58, 25, '#f6b93b') + nube(196, 26, .8) + R(0, 84, 400, 76, '#1798a8') + P('M0 100q25-7 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0v60H0z', '#0b7f92') +
-        P('M236 84l20-32v32zM259 84V46l24 38z', '#fff') + P('M230 87h58l-9 10h-41z', '#d9622b') + P('M150 160c60-32 160-44 250-36v36z', '#f6dca6') + P('M150 160c60-32 160-44 250-36v5c-90-7-180 4-236 31z', '#fff', 'opacity=".7"') + palmera(344, 142, 1);
-    },
-    ciudad: function () {
-      return R(0, 0, 400, 160, '#fbd7a0') + C(250, 70, 32, '#f6a03b') + P('M0 160V104h26V84h30v24h22V72h26v40h26V92h30v30h20V80h24v80z', '#e09a6b') +
-        R(196, 74, 32, 86, '#2f6b7e') + ventanas(201, 82, 3, 6, '#fbd98a') + P('M240 160V46h9l5-26 5 26h9v114z', '#114656') + ventanas(245, 54, 2, 8, '#fbd98a') + R(276, 88, 36, 72, '#3d8191') + ventanas(281, 95, 3, 5, '#fbe3ab') +
-        P('M318 160V58l30-15v117z', '#1b5565') + ventanas(323, 66, 3, 7, '#fbd98a') + R(354, 96, 46, 64, '#2f6b7e') + ventanas(359, 103, 4, 4, '#fbe3ab');
-    },
-    europa: function () {
-      return R(0, 0, 400, 160, '#cddff6') + nube(180, 30, .9) + nube(330, 18, .7) + P('M0 160v-34c70-18 150-8 220-14s130-10 180 0v48z', '#8fc2a4') +
-        P('M284 138c12-34 15-70 17-116h4c2 46 5 82 17 116h-11c-1-10-4-16-8-16s-7 6-8 16z', '#7a5a49') + R(289, 98, 28, 5, '#5f4437') + R(295, 66, 16, 4, '#5f4437') +
-        R(346, 98, 48, 42, '#f0d6b0') + P('M348 98a22 24 0 0 1 44 0z', '#d9622b') + R(367, 66, 5, 10, '#d9622b') + R(353, 108, 6, 32, '#c9a77a') + R(367, 108, 6, 32, '#c9a77a') + R(381, 108, 6, 32, '#c9a77a') +
-        R(206, 106, 26, 34, '#f5e2c5') + P('M203 106l16-15 16 15z', '#c4573a') + R(236, 114, 26, 26, '#fff1dc') + P('M233 114l16-13 16 13z', '#d9622b') + P('M0 160v-20h400v20z', '#3b8fb0');
-    },
-    colonial: function () {
-      return R(0, 0, 400, 160, '#fbe0b5') + C(214, 52, 22, '#f08a3c') + P('M0 160v-46l60-34 58 30 66-48 70 52 60-30 86 40v36z', '#c98663') + P('M0 160v-26c120-16 260-14 400-6v32z', '#86a35c') +
-        R(278, 78, 66, 62, '#f3b04a') + R(268, 54, 22, 86, '#f7c36d') + R(332, 54, 22, 86, '#f7c36d') + P('M266 54a13 16 0 0 1 26 0zM330 54a13 16 0 0 1 26 0z', '#b3402b') + P('M290 78a21 22 0 0 1 42 0z', '#c4573a') +
-        P('M302 140v-22a9 9 0 0 1 18 0v22z', '#6b3226') + R(275, 64, 8, 13, '#8a4632', 4) + R(339, 64, 8, 13, '#8a4632', 4) + C(311, 96, 6, '#fff3d6') +
-        P('M224 144l-12-20 11 12-3-22 8 21 6-22v22l12-13-11 22z', '#2f7a66') + P('M374 146l-12-20 11 12-3-22 8 21 6-22v22l12-13-11 22z', '#2f7a66');
-    },
-    montana: function () {
-      return R(0, 0, 400, 160, '#cfe6f2') + C(330, 40, 18, '#fbe08a') + nube(170, 26, .8) + P('M130 160l80-104 60 66 52-82 100 120z', '#5d8aa3') + P('M210 56l22 25-12 6-9-9-9 14-14-6zM322 40l25 30-14 4-11-11-9 15-14-4z', '#fff') +
-        P('M0 160v-24c120-24 260-14 400-4v28z', '#2f7a66') + [230, 252, 284, 350, 372].map(function (x, i) { return P('M' + x + ' ' + (150 - i % 2 * 4) + 'l11-34 11 34z', '#14533f'); }).join('');
-    },
-    asia: function () {
-      return R(0, 0, 400, 160, '#fde3dc') + C(236, 62, 36, '#d8432f') + P('M150 160l92-84 20-4 22 6 90 82z', '#7892b8') + P('M229 88l13-12 20-4 22 6 14 13-12 5-12-8-12 9-13-9-10 7z', '#fff') + P('M0 160v-18c130-14 280-12 400-2v20z', '#5d8b6a') +
-        [[326, 66, 30], [321, 88, 40], [316, 112, 50]].map(function (p) { return R(p[0] + 5, p[1], p[2] - 10, 24, '#fff1dc') + P('M' + (p[0] - 9) + ' ' + p[1] + 'q9-2 14-11h' + (p[2] - 10) + 'q5 9 14 11z', '#a8321f'); }).join('') + R(339, 42, 4, 16, '#a8321f') + R(336, 122, 10, 16, '#7c2718');
-    },
-    parque: function () {
-      var rayos = ''; for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4, x = Math.round(330 + 42 * Math.cos(a)), y = Math.round(72 + 42 * Math.sin(a)); rayos += '<path d="M330 72L' + x + ' ' + y + '" stroke="#fff" stroke-width="2"/>' + C(x, y, 6, i % 2 ? '#d9622b' : '#f6b93b'); }
-      return R(0, 0, 400, 160, '#c4d4f7') + nube(150, 24, .9) + P('M0 160v-20c140-14 270-12 400-2v22z', '#5fae83') + '<path d="M330 72l-24 72M330 72l24 72" stroke="#114656" stroke-width="5"/><circle cx="330" cy="72" r="42" fill="none" stroke="#114656" stroke-width="4"/>' + rayos + C(330, 72, 6, '#114656') +
-        R(206, 98, 58, 44, '#fff') + R(200, 82, 15, 60, '#eef3ff') + R(255, 82, 15, 60, '#eef3ff') + R(226, 66, 18, 60, '#fff') + P('M197 82l10-24 11 24zM252 82l10-24 11 24zM222 66l13-32 13 32z', '#2f62b5') + P('M227 142v-14a8 8 0 0 1 16 0v14z', '#8a5a3b');
-    },
-    mundo: function () {
-      return R(0, 0, 400, 160, '#8fd0dc') + C(350, 34, 20, '#fbd873') + nube(180, 104, 1.5) + nube(300, 84, 1.2) + nube(220, 26, .7) + '<path d="M130 134C190 118 226 92 270 70" stroke="#fff" stroke-width="2.500" stroke-dasharray="2 8" stroke-linecap="round" fill="none"/>' +
-        '<g transform="translate(294 58) rotate(-24)">' + P('M-34 0c0-5 8-7 18-7h36c10 0 18 3 18 7s-8 7-18 7h-36c-10 0-18-2-18-7z', '#fff') + P('M-4-4L-16-30h9L14-4zM-4 4l-12 26h9L14 4z', '#0b7285') + P('M-30-2l-9-14h7l12 13z', '#d9622b') + '</g>';
-    }
-  };
-  return '<svg class="escena" viewBox="0 0 400 160" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">' + dibujos[claseDestino(destino)]() + '</svg>';
+  var k = claseDestino(destino), c = COLORES[k], f = FIGURAS[k], eco = '';
+  for (var i = 10; i > 0; i--) eco += '<path d="' + f[0] + '" stroke-width="' + i * 15 + '" stroke="' + c[i % 2 ? 0 : 1] + '"/>';
+  return '<svg class="escena" viewBox="0 0 400 160" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" style="background:' + c[0] + ';color:' + c[0] + '"><g fill="none" stroke-linejoin="round">' + eco + '</g><path d="' + f[0] + '" fill="' + c[2] + '"/><g fill="currentColor">' + f[1] + '</g></svg>';
 }
+function tinta(destino) { var c = COLORES[claseDestino(destino)]; return '--c:' + c[0] + ';--d:' + c[1] + ';--e:' + c[2]; }
+
+/** Claves de aeropuerto o ciudad, las mismas que usan aerolíneas y operadores. */
+var CLAVES = {
+  cancun: 'CUN', 'playa del carmen': 'CUN', 'riviera maya': 'CUN', tulum: 'TQO', cozumel: 'CZM', 'los cabos': 'SJD', 'cabo san lucas': 'SJD', 'la paz': 'LAP', 'puerto vallarta': 'PVR', vallarta: 'PVR', mazatlan: 'MZT', huatulco: 'HUX', 'puerto escondido': 'PXM', acapulco: 'ACA', ixtapa: 'ZIH', zihuatanejo: 'ZIH',
+  oaxaca: 'OAX', merida: 'MID', 'ciudad de mexico': 'MEX', cdmx: 'MEX', guadalajara: 'GDL', monterrey: 'MTY', tijuana: 'TIJ', queretaro: 'QRO', leon: 'BJX', 'san miguel de allende': 'BJX', guanajuato: 'BJX', puebla: 'PBC', veracruz: 'VER', villahermosa: 'VSA', tuxtla: 'TGZ', 'san cristobal': 'TGZ', chiapas: 'TGZ', chihuahua: 'CUU', 'barrancas del cobre': 'CUU', zacatecas: 'ZCL', morelia: 'MLM',
+  'nueva york': 'NYC', orlando: 'MCO', disney: 'MCO', miami: 'MIA', 'las vegas': 'LAS', 'los angeles': 'LAX', 'san francisco': 'SFO', chicago: 'CHI', houston: 'HOU', dallas: 'DFW', 'san antonio': 'SAT', toronto: 'YTO', vancouver: 'YVR', montreal: 'YMQ', 'la habana': 'HAV', 'punta cana': 'PUJ', panama: 'PTY', bogota: 'BOG', cartagena: 'CTG', medellin: 'MDE', lima: 'LIM', cusco: 'CUZ', 'buenos aires': 'BUE', santiago: 'SCL', 'rio de janeiro': 'RIO',
+  madrid: 'MAD', barcelona: 'BCN', paris: 'PAR', roma: 'ROM', londres: 'LON', amsterdam: 'AMS', berlin: 'BER', lisboa: 'LIS', atenas: 'ATH', estambul: 'IST', venecia: 'VCE', milan: 'MIL', florencia: 'FLR', praga: 'PRG', viena: 'VIE', dubai: 'DXB', 'el cairo': 'CAI', tokio: 'TYO', kioto: 'OSA', osaka: 'OSA', seul: 'SEL', bangkok: 'BKK', bali: 'DPS', singapur: 'SIN'
+};
+/** La clave de la primera ciudad que se mencione. Si no se conoce, vacío: nunca se inventa una. */
+function claveDestino(destino) {
+  var t = ' ' + plano(destino).replace(/[^a-z0-9ñ]+/g, ' ') + ' ', donde = 1e9, r = '';
+  Object.keys(CLAVES).forEach(function (k) { var i = t.indexOf(' ' + k + ' '); if (i >= 0 && i < donde) { donde = i; r = CLAVES[k]; } });
+  return r;
+}
+/** Etiqueta de equipaje con la clave del destino. */
+function etiqueta(destino, clase) { return '<span class="tag ' + (clase || '') + '" style="' + tinta(destino) + '" aria-hidden="true">' + (claveDestino(destino) || icono('vuelo')) + '</span>'; }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agencia de viajes</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Overpass:wght@700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asap:wght@400;500;600;700&family=Sansita:wght@700;800&display=swap">
 <style>
 /*[estilos.css]*/
 </style>
@@ -178,9 +178,9 @@ function dibujar(olvidar) {
   var activo = { cliente: 'clientes', 'cliente-nuevo': 'clientes', cotizacion: 'cotizaciones', 'cotizacion-nueva': 'cotizaciones', imprimir: 'cotizaciones', expediente: 'expedientes' }[nombre] || nombre;
   var menuAntes = $('.menu'), corrido = menuAntes ? menuAntes.scrollLeft : 0;
   var urgentes = porHacer().filter(function (x) { return x.n === 1; }).length;
-  $('#app').innerHTML = '<div class="marco"><aside class="lado"><div class="marca"><i>' + icono('vuelo') + '</i><b>' + esc(agencia.nombre) + '</b></div><nav class="menu" aria-label="Secciones">' +
-    MENU.map(function (m) { return '<a href="#' + m[0] + '" data-ir="' + m[0] + '"' + (activo === m[0] ? ' aria-current="page"' : '') + '>' + icono(m[0]) + m[1] + (m[0] === 'tablero' && urgentes ? '<em title="Asuntos urgentes">' + urgentes + '</em>' : '') + '</a>'; }).join('') + '</nav><div class="yo">' + avatar(YO.nombre) + '<div><b>' + esc(YO.nombre) + '</b><small>' + ETQ.rol[YO.rol] + '</small>' + ir('cuenta', 'Cuenta') +
-    (token ? ' <button type="button" class="liga" data-salir>Salir</button>' : '') + '</div></div></aside><div style="min-width:0"><div class="barra-sup"><div class="busca">' + icono('buscar') + '<input type="search" id="hallar" autocomplete="off" aria-label="Buscar en todo el sistema" placeholder="Buscar cliente, destino, folio o localizador"><div class="hallados" hidden></div></div>' + ir('cliente-nuevo', 'Nuevo cliente', 'boton sec') + ir('cotizacion-nueva', icono('mas') + 'Cotizar', 'boton') + '</div>' +
+  $('#app').innerHTML = '<div class="marco"><header class="cabeza"><div class="marca">' + esc(agencia.nombre) + '</div><div class="busca">' + icono('buscar') + '<input type="search" id="hallar" autocomplete="off" aria-label="Buscar en todo el sistema" placeholder="Buscar cliente, destino, folio o localizador"><div class="hallados" hidden></div></div>' +
+    '<div class="yo"><span>' + esc(YO.nombre) + '</span> ' + ir('cuenta', 'Cuenta', '', nombre === 'cuenta' ? 'aria-current="page"' : '') + (token ? ' <button type="button" class="liga" data-salir>Salir</button>' : '') + '</div><nav class="menu" aria-label="Secciones">' +
+    MENU.map(function (m) { return '<a href="#' + m[0] + '" data-ir="' + m[0] + '"' + (activo === m[0] ? ' aria-current="page"' : '') + '>' + m[1] + (m[0] === 'tablero' && urgentes ? '<em title="Asuntos urgentes">' + urgentes + '</em>' : '') + '</a>'; }).join('') + '</nav><div class="atajos">' + ir('cliente-nuevo', 'Nuevo cliente') + ir('cotizacion-nueva', icono('mas') + 'Cotizar', 'boton') + '</div></header><div>' +
     (INFO.ejemplo && !window.DEMOSTRACION ? '<div class="aviso no-imprimir">Estás viendo datos de ejemplo.' + (YO.rol === 'duena' ? ' Puedes quitarlos en ' + ir('cuenta', 'Cuenta') + '.' : '') + '</div>' : '') + '<main class="contenido">' + PANTALLAS[nombre](partes[1]) + '</main></div></div>';
   var menu = $('.menu'), aqui = $('[aria-current=page]', menu);
   menu.scrollLeft = corrido;
