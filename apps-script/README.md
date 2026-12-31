@@ -21,6 +21,8 @@ Para actualizar: pega el código nuevo en el mismo proyecto y usa **Administrar 
 - `src/pantallas.js`: cada pantalla y los cálculos que muestran (por atender, revisión del viaje, calendario).
 - `src/estilos.css`: colores, letras y acomodo en computadora, celular e impresión.
 - `src/controles.js`: listas con búsqueda, calendario, montos y cantidades. El campo original sigue en el formulario, invisible, y guarda el valor.
+- `src/marca.js`: Configuración > Personalización. Logo y colores de la agencia; de los dos colores elegidos salen todos los demás, corregidos para que se lean. El logo se achica en el navegador y se guarda en la hoja.
+- Columnas nuevas: agrégalas en `TABLAS_` y sube `ESQUEMA_`; las hojas ya creadas las reciben solas.
 - `icono/`: el favicon. Google lo pide como dirección pública de una imagen, por eso `FAVICON_` en `servidor.js` apunta al archivo en GitHub; si el repositorio se vuelve privado, hay que ponerlo en otro lugar público.
 - `src/escenas.js`: el cartel, el color y la clave de aeropuerto de cada destino. Para sumar un destino, agrega su palabra a `CLASES_DESTINO` y su clave a `CLAVES`.
 - `src/ejemplo.js`: datos de ejemplo.

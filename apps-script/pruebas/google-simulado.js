@@ -12,6 +12,7 @@ function crearGoogle(opciones) {
     getMaxColumns: function () { return this.columnas; },
     ultima: function () { for (var i = this.filas.length; i > 0; i--) if ((this.filas[i - 1] || []).some(function (v) { return v !== '' && v != null; })) return i; return 0; },
     getDataRange: function () { var u = Math.max(1, this.ultima()); return this.getRange(1, 1, u, Math.max(1, (this.filas[0] || []).length)); },
+    insertColumnsAfter: function (f, n) { this.columnas += n; },
     insertRowsAfter: function (f, n) { this.max += n; },
     deleteRows: function (f, n) {
       if (this.max - n < 2) throw new Error('No se pueden borrar todas las filas no inmovilizadas.');
@@ -21,7 +22,7 @@ function crearGoogle(opciones) {
     protect: function () { var p = { setDescription: function () { return p; }, setWarningOnly: function () { return p; } }; return p; },
     getRange: function (f, c, nf, nc) {
       var h = this; nf = nf || 1; nc = nc || 1;
-      if (f < 1 || f + nf - 1 > h.max) throw new Error('Las coordenadas están fuera de la hoja.');
+      if (f < 1 || f + nf - 1 > h.max || c + nc - 1 > h.columnas) throw new Error('Las coordenadas están fuera de la hoja.');
       var r = {
         getValues: function () {
           estado.lecturas++;
@@ -48,6 +49,7 @@ function crearGoogle(opciones) {
     if (v === undefined) throw new Error('Valor sin definir en una celda');
     if (typeof v !== 'string') return v;
     if (v.charAt(0) === '=') return '#ERROR!';
+    if (v.length > 50000) throw new Error('La celda admite 50000 caracteres.');
     if (formato === '@') return v;
     if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(v + 'T06:00:00Z');
     if (v !== '' && !isNaN(Number(v))) return Number(v);
@@ -83,7 +85,7 @@ function crearGoogle(opciones) {
       computeHmacSha256Signature: function (t, k) { return mezclar(k + '|' + t); },
       formatDate: function (d, zona) { return new Intl.DateTimeFormat('en-CA', { timeZone: zona, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); }
     },
-    HtmlService: { createHtmlOutput: function (h) { var s = { html: h, setTitle: function () { return s; }, addMetaTag: function () { return s; }, setFaviconUrl: function (u) { if (!/^https:.*\.png$/.test(u)) throw new Error('Tipo de imagen no admitido'); s.favicon = u; return s; } }; return s; } }
+    HtmlService: { createHtmlOutput: function (h) { var s = { html: h, setTitle: function (t) { s.titulo = t; return s; }, addMetaTag: function () { return s; }, setFaviconUrl: function (u) { if (!/^https:.*\.png$/.test(u)) throw new Error('Tipo de imagen no admitido'); s.favicon = u; return s; } }; return s; } }
   };
 }
 

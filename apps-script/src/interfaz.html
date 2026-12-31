@@ -56,6 +56,9 @@ function por(campo, desc) {
 function plano(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
 
+/** Nombre, logo y colores; doGet los escribe aquí. */
+var MARCA = /*marca*/null;
+
 // ===== Datos en memoria y cálculos =====
 var DB = {}, YO = null, INFO = {}, indices = {};
 function tabla(t) { return DB[t] || []; }
@@ -161,6 +164,7 @@ function guardar(accion, datos, formaId) {
 /*[escenas.js]*/
 /*[pantallas.js]*/
 /*[controles.js]*/
+/*[marca.js]*/
 
 // ===== Dibujo y navegación =====
 var ruta = 'tablero', sucias = {};
@@ -168,22 +172,24 @@ var ruta = 'tablero', sucias = {};
 function pendientes() { return sucias; }
 
 function pantallaEntrada(aviso) {
-  YO = null; DB = {}; sucias = {};
-  $('#app').innerHTML = '<main class="entrada"><div class="vista">' + escena('') + '</div><div class="cuerpo"><h1>Entra a tu agencia</h1><p>Usa el correo y la contraseña que te dio la dueña.</p><form id="entrar">' + (aviso ? '<p class="error">' + esc(aviso) + '</p>' : '') +
+  MARCA = marca(); YO = null; DB = {}; indices = {}; sucias = {};
+  aplicarMarca(MARCA);
+  $('#app').innerHTML = '<main class="entrada"><div class="vista">' + escena('') + '</div><div class="cuerpo">' + logoHtml(marca()) + '<h1>' + (marca().nombre && marca().nombre !== 'Mi agencia' ? 'Entra a ' + esc(marca().nombre) : 'Entra a tu agencia') + '</h1><p>Usa el correo y la contraseña que te dio la dueña.</p><form id="entrar">' + (aviso ? '<p class="error">' + esc(aviso) + '</p>' : '') +
     campo('Correo', 'correo', '', 'type="email" required autocomplete="username"') + campo('Contraseña', 'clave', '', 'type="password" required autocomplete="current-password"') + '<button class="boton">Entrar</button></form></div></main>';
 }
 
 function dibujar(olvidar) {
   cerrarPanel();
   if (olvidar) delete sucias[olvidar];
-  var partes = ruta.split('/'), nombre = PANTALLAS[partes[0]] ? partes[0] : 'tablero', agencia = uno('agencia', 'agencia') || {};
+  var partes = ruta.split('/'), nombre = PANTALLAS[partes[0]] ? partes[0] : 'tablero', agencia = marca();
+  aplicarMarca(agencia);
   var activo = { cliente: 'clientes', 'cliente-nuevo': 'clientes', cotizacion: 'cotizaciones', 'cotizacion-nueva': 'cotizaciones', imprimir: 'cotizaciones', expediente: 'expedientes' }[nombre] || nombre;
   var menuAntes = $('.menu'), corrido = menuAntes ? menuAntes.scrollLeft : 0;
   var urgentes = porHacer().filter(function (x) { return x.n === 1; }).length;
-  $('#app').innerHTML = '<div class="marco"><header class="cabeza"><div class="marca">' + SELLO + '<span>' + esc(agencia.nombre) + '</span>' + '</div><div class="busca">' + icono('buscar') + '<input type="search" id="hallar" autocomplete="off" aria-label="Buscar en todo el sistema" placeholder="Buscar cliente, destino, folio o localizador"><div class="hallados" hidden></div></div>' +
-    '<div class="yo"><span>' + esc(YO.nombre) + '</span> ' + ir('cuenta', 'Cuenta', '', nombre === 'cuenta' ? 'aria-current="page"' : '') + (token ? ' <button type="button" class="liga" data-salir>Salir</button>' : '') + '</div><nav class="menu" aria-label="Secciones">' +
+  $('#app').innerHTML = '<div class="marco"><header class="cabeza"><div class="marca">' + marcaHtml(agencia) + '</div><div class="busca">' + icono('buscar') + '<input type="search" id="hallar" autocomplete="off" aria-label="Buscar en todo el sistema" placeholder="Buscar cliente, destino, folio o localizador"><div class="hallados" hidden></div></div>' +
+    '<div class="yo"><span>' + esc(YO.nombre) + '</span> ' + ir('configuracion', 'Configuración', '', nombre === 'configuracion' ? 'aria-current="page"' : '') + (token ? ' <button type="button" class="liga" data-salir>Salir</button>' : '') + '</div><nav class="menu" aria-label="Secciones">' +
     MENU.map(function (m) { return '<a href="#' + m[0] + '" data-ir="' + m[0] + '"' + (activo === m[0] ? ' aria-current="page"' : '') + '>' + m[1] + (m[0] === 'tablero' && urgentes ? '<em title="Asuntos urgentes">' + urgentes + '</em>' : '') + '</a>'; }).join('') + '</nav><div class="atajos">' + ir('cliente-nuevo', 'Nuevo cliente') + ir('cotizacion-nueva', icono('mas') + 'Cotizar', 'boton') + '</div></header><div>' +
-    (INFO.ejemplo && !window.DEMOSTRACION ? '<div class="aviso no-imprimir">Estás viendo datos de ejemplo.' + (YO.rol === 'duena' ? ' Puedes quitarlos en ' + ir('cuenta', 'Cuenta') + '.' : '') + '</div>' : '') + '<main class="contenido">' + PANTALLAS[nombre](partes[1]) + '</main></div></div>';
+    (INFO.ejemplo && !window.DEMOSTRACION ? '<div class="aviso no-imprimir">Estás viendo datos de ejemplo.' + (YO.rol === 'duena' ? ' Puedes quitarlos en ' + ir('configuracion', 'Configuración') + '.' : '') + '</div>' : '') + '<main class="contenido">' + PANTALLAS[nombre](partes[1]) + '</main></div></div>';
   var menu = $('.menu'), aqui = $('[aria-current=page]', menu);
   menu.scrollLeft = corrido;
   if (aqui && (aqui.offsetLeft < menu.scrollLeft || aqui.offsetLeft + aqui.offsetWidth > menu.scrollLeft + menu.clientWidth)) menu.scrollLeft = aqui.offsetLeft - 20;
@@ -194,6 +200,7 @@ function dibujar(olvidar) {
     marcar(f);
   });
   vestir($('#app'));
+  marcaEnVivo();
 }
 function marcar(f) { var fila = f.closest('tr'); if (fila) fila.classList.add('cambiada'); }
 
@@ -239,7 +246,7 @@ function despues(accion, r, destino) {
   if (r.recargar) return recargar().then(function (bien) { if (bien) { navegar('tablero'); globo('Listo'); } });
   if (r.volver_a_entrar) { ponerToken(null); pantallaEntrada('Contraseña cambiada. Entra con la nueva.'); return; }
   if (destino && r.id) navegar(destino + '/' + r.id); else dibujar();
-  if (r.clave) ventana('<h2>Contraseña temporal</h2><p>Para ' + esc(r.correo) + '. Cópiala ahora: no se vuelve a mostrar. Podrá cambiarla en Cuenta.</p><div class="clave">' + esc(r.clave) + '</div><div class="acciones"><button class="boton" value="si">Ya la copié</button></div>');
+  if (r.clave) ventana('<h2>Contraseña temporal</h2><p>Para ' + esc(r.correo) + '. Cópiala ahora: no se vuelve a mostrar. Podrá cambiarla en Configuración, Mi cuenta.</p><div class="clave">' + esc(r.clave) + '</div><div class="acciones"><button class="boton" value="si">Ya la copié</button></div>');
   else globo('Guardado');
 }
 
@@ -361,6 +368,7 @@ function arrancar() {
     $('#app').innerHTML = '<main class="entrada"><div class="vista">' + escena('') + '</div><div class="cuerpo"><h1>No se pudo abrir</h1><p>Revisa tu internet y actualiza la página.</p><p class="menor">' + esc(e && e.message) + '</p></div></main>';
   });
 }
+if (MARCA) aplicarMarca(MARCA);
 historia.empezar(function (inicio) { if (inicio) ruta = inicio; arrancar(); });
 })();
 </script>

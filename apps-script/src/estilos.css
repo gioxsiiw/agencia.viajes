@@ -1,7 +1,7 @@
 /* Identidad: rosa mexicano en la cabecera, carteles con líneas de eco y etiquetas de equipaje.
    Cada viaje trae su color (--c fondo, --d línea, --e figura) según el destino; ver escenas.js. */
 :root {
-  --rosa:#d4006a; --rosa2:#a30052; --berenjena:#2b0f2e; --cempa:#ffc21a; --azul:#1257b5; --menta:#eaf4ef; --menta2:#d3e7dd;
+  --rosa:#d4006a; --rosa2:#a30052; --berenjena:#2b0f2e; --cempa:#ffc21a; --eco:#ff7bb5; --berenjena2:#4d2152; --azul:#1257b5; --menta:#eaf4ef; --menta2:#d3e7dd;
   --papel:#fff; --tinta:#2b0f2e; --gris:#5a4660; --suave:#6c5a71; --linea:#d5e2db; --borde:#a9bdb3;
   --rojo:#b3141b; --rojof:#fde9e7; --ambar:#8a4b00; --ambarf:#fff0cc; --verde:#08694a; --verdef:#d8f1e5;
   --titulo: Sansita, Georgia, serif; --lado: max(28px, calc((100vw - 1290px) / 2));
@@ -46,7 +46,7 @@ svg.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColo
 .atajos { display: flex; gap: 18px; align-items: center; padding-bottom: 8px; white-space: nowrap; }
 .atajos a:not(.boton) { color: #fff; font-weight: 500; }
 .atajos .boton { background: var(--cempa); color: var(--berenjena); }
-.atajos .boton:hover { background: #ffd65f; }
+.atajos .boton:hover { background: color-mix(in srgb, var(--cempa), #fff 28%); }
 .contenido { padding: 32px var(--lado) 72px; }
 
 /* Títulos y botones */
@@ -61,7 +61,7 @@ svg.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColo
 .saludo p { margin: 0; }
 .acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .boton { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 6px; padding: 9px 16px; font-weight: 600; border: 1px solid transparent; cursor: pointer; background: var(--berenjena); color: #fff; white-space: nowrap; }
-.boton:hover { background: #4d2152; text-decoration: none; }
+.boton:hover { background: var(--berenjena2); text-decoration: none; }
 .boton.sec { background: #fff; color: var(--tinta); border-color: var(--borde); }
 .boton.sec:hover { background: var(--menta); }
 .boton.peligro { background: #fff; color: var(--rojo); border-color: #e5a9a6; }
@@ -158,12 +158,12 @@ a.cifra:hover { text-decoration: none; } a.cifra:hover span { text-decoration: u
 .barras > div { display: grid; grid-template-rows: minmax(0, 1fr) auto; text-align: center; min-width: 0; }
 .barras .cols { display: flex; justify-content: center; align-items: flex-end; gap: 2px; border-bottom: 2px solid var(--berenjena); padding-top: 24px; }
 .barras .col { position: relative; width: 24px; background: var(--azul); border-radius: 4px 4px 0 0; }
-.barras .col.dos { background: var(--rosa); }
+.barras .col.dos { background: #d4006a; } /* fijo: con una marca azul se confundiría con la otra serie */
 .barras .col > span { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 13.5px; white-space: nowrap; }
 .barras small { padding-top: 6px; font-size: 14px; color: var(--gris); }
 .leyenda { display: flex; gap: 16px; font-size: 14px; color: var(--gris); }
 .leyenda i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; background: var(--azul); }
-.leyenda i.dos { background: var(--rosa); }
+.leyenda i.dos { background: #d4006a; }
 .tendidas { display: grid; gap: 12px; }
 .tendidas li { display: grid; gap: 4px; }
 .tendidas div { display: flex; justify-content: space-between; gap: 10px; }
@@ -337,6 +337,8 @@ label:not(.campo) > .ctl { display: inline-block; width: 150px; vertical-align: 
 .ficha { background: none; border: 0; border-bottom: 3px solid transparent; padding: 7px 0 5px; color: var(--gris); cursor: pointer; font-weight: 500; }
 .ficha:hover { color: var(--tinta); border-color: var(--menta2); }
 .ficha[aria-pressed=true] { border-color: var(--rosa); color: var(--tinta); font-weight: 700; }
+.ficha[aria-current] { border-color: var(--rosa); color: var(--tinta); font-weight: 700; }
+a.ficha:hover { text-decoration: none; }
 .empuja { margin-left: auto; gap: 18px; }
 .aviso { background: var(--ambarf); padding: 8px var(--lado); color: #5c3500; }
 
@@ -372,10 +374,33 @@ dialog h2 { font-size: 26px; margin-bottom: 14px; }
 dialog .acciones { justify-content: flex-end; margin-top: 18px; }
 .clave { font: 600 19px/1.4 ui-monospace, Menlo, Consolas, monospace; background: var(--menta); border-radius: 6px; padding: 10px 12px; margin-top: 10px; user-select: all; }
 
+/* Personalización */
+.angosta { max-width: 660px; }
+.marca .logo { height: 52px; width: auto; max-width: 230px; object-fit: contain; background: #fff; border-radius: 6px; padding: 5px 8px; flex: none; }
+.entrada .logo { display: block; max-width: 230px; max-height: 96px; margin-bottom: 20px; }
+.forma.tarjeta .arriba { padding-top: 20px; margin-top: 8px; }
+.forma.tarjeta h2 { margin-bottom: 10px; }
+.pon-logo { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.pon-logo .muestra { width: 190px; height: 96px; background: #fff; border: 1px dashed var(--borde); border-radius: 6px; display: grid; place-items: center; padding: 8px; }
+.pon-logo .muestra img { max-width: 172px; max-height: 78px; }
+.pon-logo .menor { margin-top: 8px; }
+#elige-logo { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.boton:has(#elige-logo:focus-visible) { outline: 3px solid var(--azul); outline-offset: 2px; }
+.paletas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.paletas button { border: 1px solid var(--borde); background: #fff; border-radius: 6px; padding: 6px 6px 8px; cursor: pointer; font-size: 14px; }
+.paletas button:hover { border-color: var(--berenjena); }
+.paletas button[aria-pressed=true] { border-color: var(--berenjena); box-shadow: 0 0 0 2px var(--berenjena); font-weight: 700; }
+.paletas i { display: block; height: 38px; border-radius: 3px; margin-bottom: 6px; }
+.campo input[type=color] { padding: 4px; cursor: pointer; }
+.previa { position: sticky; top: 76px; } .previa h2 { font-size: 21px; margin-bottom: 12px; } .previa > .menor { margin-top: 12px; }
+.papel.chico { font-size: 14px; } .papel.chico .cab { padding: 16px 18px; gap: 10px; } .papel.chico .cab b { font-size: 21px; } .papel.chico .logo { max-width: 150px; max-height: 60px; }
+.papel.chico .portada { height: 120px; } .papel.chico .portada .escena { height: 100%; } .papel.chico .portada h1 { position: absolute; left: 18px; bottom: 14px; font-size: 30px; padding: 0; } .papel.chico .int { padding: 6px 18px 18px; } .papel.chico .total b { font-size: 24px; margin: 0; }
+
 /* Cotización para el cliente */
 .papel { max-width: 800px; margin: 0 auto; background: #fff; overflow: hidden; box-shadow: 0 0 0 1px var(--linea); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .papel .cab { display: flex; justify-content: space-between; gap: 20px; padding: 26px 40px 20px; }
 .papel .cab > div { min-width: 0; overflow-wrap: anywhere; } .papel .cab > div:last-child { flex: none; }
+.papel { border-top: 8px solid var(--rosa); } .papel .logo { display: block; max-width: 240px; max-height: 100px; margin-bottom: 10px; }
 .papel .cab b { font: 800 28px/1.1 var(--titulo); }
 .papel .portada { height: 260px; position: relative; background: var(--c); }
 .papel .portada h1 { position: absolute; left: 40px; bottom: 26px; color: #fff; font-size: 48px; font-weight: 800; line-height: 1.02; max-width: 340px; }
@@ -416,6 +441,7 @@ dialog .acciones { justify-content: flex-end; margin-top: 18px; }
   .campo input, .campo select, .campo textarea, .busca input { font-size: 16px; }
   .entrada { grid-template-columns: 1fr; grid-template-rows: 220px 1fr; } .entrada .cuerpo { align-self: start; } .entrada h1 { font-size: 38px; }
   .papel .cab, .papel .int { padding-left: 20px; padding-right: 20px; } .papel dl { grid-template-columns: 1fr 1fr; }
+  .paletas { grid-template-columns: 1fr 1fr; } .previa { position: static; } .marca .logo { height: 44px; max-width: 96px; } .marca .logo:only-child { max-width: 180px; } .marca .logo + span { font-size: 20px; }
   .papel .portada { height: auto; } .papel .portada .escena { height: 170px; } .papel .portada h1 { position: static; padding: 6px 20px 20px; font-size: 40px; max-width: none; } .papel .total b { font-size: 26px; } .papel .cab { flex-direction: column; gap: 12px; } .papel .cab > div:last-child { text-align: left !important; }
   .panel { left: 0; right: 0; bottom: 0; width: auto; max-width: none; border-radius: 14px 14px 0 0; padding-bottom: max(10px, env(safe-area-inset-bottom)); max-height: 82vh; }
   .panel-fondo { display: block; position: fixed; inset: 0; z-index: 54; background: rgba(43,15,46,.55); }
@@ -428,4 +454,6 @@ dialog .acciones { justify-content: flex-end; margin-top: 18px; }
   @page { margin: 12mm; }
   .cabeza, .no-imprimir, #globo, .aviso, #trabajando, #tip { display: none !important; }
   .contenido { padding: 0; } .papel { box-shadow: none; max-width: none; }
+  .papel .logo { max-height: 72px; } .papel .portada { height: 215px; } .papel .cab { padding-top: 20px; } .papel .int { padding-bottom: 0; } .papel dl { margin-bottom: 18px; } .papel .notas { margin-top: 20px; }
+  #app { min-height: 0; }
 }

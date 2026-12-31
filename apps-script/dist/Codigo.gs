@@ -15,8 +15,10 @@ var VUELTAS_CLAVE_ = 400;
 
 // Tipos de columna: t = texto (también fechas AAAA-MM-DD), n = número, b = sí/no
 var COMUN_ = { creado_en: 't', actualizado_en: 't' };
+// Al agregar columnas a TABLAS_ hay que subir este número: las hojas ya creadas las reciben en la siguiente visita.
+var ESQUEMA_ = '2';
 var TABLAS_ = {
-  agencia: { id: 't', nombre: 't', telefono: 't', correo: 't' },
+  agencia: { id: 't', nombre: 't', telefono: 't', correo: 't', logo: 't', logo_solo: 't', color: 't', acento: 't' },
   perfiles: { id: 't', nombre: 't', correo: 't', rol: 't', activo: 'b' },
   clientes: { id: 't', nombre: 't', telefono: 't', correo: 't', fecha_nacimiento: 't', canal_origen: 't', asesor_id: 't', notas: 't' },
   pasajeros: { id: 't', cliente_id: 't', nombre: 't', fecha_nacimiento: 't', pasaporte_numero: 't', pasaporte_vence: 't' },
@@ -47,12 +49,28 @@ var OPCIONES_ = {
 var FAVICON_ = 'https://raw.githubusercontent.com/gioxsiiw/agencia.viajes/5452efb702af6f4572b46c285893f7648b15553c/apps-script/icono/favicon.png';
 
 function doGet() {
-  var pagina = HtmlService.createHtmlOutput(INTERFAZ_)
-    .setTitle('Agencia de viajes')
+  var marca = marcaPublica_();
+  // La marca viaja dentro de la página para que abra ya con los colores de la agencia, también en la pantalla de entrada.
+  var html = INTERFAZ_.replace('/*marca*/null', function () { return JSON.stringify(marca).replace(/[<\u2028\u2029]/g, function (c) { return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4); }); });
+  var pagina = HtmlService.createHtmlOutput(html)
+    .setTitle(marca && marca.nombre !== 'Mi agencia' ? marca.nombre : 'Agencia de viajes')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   // Google solo acepta el ícono de la pestaña como dirección pública de una imagen. Si un día no responde, el sistema abre igual.
   try { pagina.setFaviconUrl(FAVICON_); } catch (e) {}
   return pagina;
+}
+
+/** Lo que cualquiera puede ver sin entrar: nombre, logo y colores. Nada más de la agencia. */
+function marcaPublica_() {
+  try {
+    if (!propiedades_().getProperty('BASE_ID')) return null;
+    var cache = CacheService.getScriptCache(), guardada = cache.get('marca');
+    if (guardada) return JSON.parse(guardada);
+    CTX_ = nuevoContexto_();
+    var a = buscar_('agencia', 'agencia'), m = a && { nombre: a.nombre, logo: a.logo, logo_solo: a.logo_solo, color: a.color, acento: a.acento };
+    if (m) cache.put('marca', JSON.stringify(m), SESION_SEG_);
+    return m;
+  } catch (e) { return null; } // sin marca el sistema abre igual, con el diseño original
 }
 
 /** Única puerta de datos. Recibe {token, accion, datos} y devuelve texto JSON. */
@@ -63,6 +81,7 @@ function api(peticion) {
     var nombre = String(peticion.accion || '');
     var datos = peticion.datos || {};
     if (nombre === 'inicio' || nombre === 'entrar') prepararBase_();
+    actualizarBase_();
     if (nombre === 'entrar') return JSON.stringify(entrar_(datos));
 
     var perfil = identificar_(peticion.token);
@@ -130,9 +149,30 @@ function prepararBase_() {
     insertar_('agencia', [{ id: 'agencia', nombre: 'Mi agencia', correo: correo }]);
     insertar_('perfiles', [{ nombre: correo.split('@')[0], correo: correo, rol: 'duena', activo: true }]);
     SpreadsheetApp.flush();
+    propiedades_().setProperty('ESQUEMA', ESQUEMA_);
     propiedades_().setProperty('SECRETO', Utilities.getUuid() + Utilities.getUuid());
     // Al final: si algo falla antes, la siguiente visita vuelve a intentarlo completo.
     propiedades_().setProperty('BASE_ID', libro.getId());
+  });
+}
+
+/** Una versión nueva del sistema puede traer columnas nuevas: se agregan al final, sin tocar lo que ya hay. */
+function actualizarBase_() {
+  var p = propiedades_();
+  if (!p.getProperty('BASE_ID') || p.getProperty('ESQUEMA') === ESQUEMA_) return;
+  conCandado_(function () {
+    if (p.getProperty('ESQUEMA') === ESQUEMA_) return;
+    Object.keys(TABLAS_).forEach(function (t) {
+      var hoja = hoja_(t), titulos = hoja.getDataRange().getValues()[0].map(String);
+      var faltan = Object.keys(TABLAS_[t]).filter(function (c) { return titulos.indexOf(c) < 0; });
+      if (!faltan.length) return;
+      var desde = titulos.length + 1, sobran = hoja.getMaxColumns() - titulos.length;
+      if (sobran < faltan.length) hoja.insertColumnsAfter(hoja.getMaxColumns(), faltan.length - sobran);
+      faltan.forEach(function (c, i) { if (TABLAS_[t][c] === 't') hoja.getRange(1, desde + i, hoja.getMaxRows(), 1).setNumberFormat('@'); });
+      hoja.getRange(1, desde, 1, faltan.length).setValues([faltan]).setFontWeight('bold').setBackground('#d7f1ec');
+    });
+    SpreadsheetApp.flush();
+    p.setProperty('ESQUEMA', ESQUEMA_);
   });
 }
 
@@ -402,6 +442,12 @@ function opcion_(d, campo, lista, defecto) {
   return s;
 }
 
+function color_(d, campo) {
+  var s = String(d[campo] || '').toLowerCase();
+  if (s && !/^#[0-9a-f]{6}$/.test(s)) falla_('Revisa el color elegido.');
+  return s || null;
+}
+
 function proveedor_(d) { return d.proveedor_id ? buscar_('proveedores', String(d.proveedor_id), 'el proveedor').id : null; }
 function redondear_(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
 function hoy_() { return Utilities.formatDate(new Date(), ZONA_, 'yyyy-MM-dd'); }
@@ -584,6 +630,16 @@ var ACCIONES_ = {
 
   editarAgencia: { duena: SOLO_DUENA_, hacer: function (d) {
     editar_('agencia', 'agencia', { nombre: texto_(d, 'nombre', 'el nombre', true, 100), telefono: texto_(d, 'telefono', 'el teléfono'), correo: correo_(d) }, d.v);
+    CacheService.getScriptCache().remove('marca');
+  } },
+  editarMarca: { duena: SOLO_DUENA_, hacer: function (d) {
+    var logo = String(d.logo || '');
+    // Una celda admite 50,000 caracteres. La pantalla ya manda la imagen reducida.
+    if (logo && (logo.length > 49000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+=*$/.test(logo))) falla_('No se pudo usar esa imagen como logo. Prueba con otra.');
+    editar_('agencia', 'agencia', {
+      logo: logo || null, logo_solo: logo && d.logo_solo === 'si' ? 'si' : null, color: color_(d, 'color'), acento: color_(d, 'acento')
+    }, d.v);
+    CacheService.getScriptCache().remove('marca');
   } },
   editarMiNombre: { hacer: function (d) { editar_('perfiles', CTX_.perfil.id, { nombre: texto_(d, 'nombre', 'el nombre', true, 100) }); } },
   cambiarMiClave: { hacer: function (d) {
@@ -833,7 +889,7 @@ var INTERFAZ_ = [
   "/* Identidad: rosa mexicano en la cabecera, carteles con líneas de eco y etiquetas de equipaje.",
   "   Cada viaje trae su color (--c fondo, --d línea, --e figura) según el destino; ver escenas.js. */",
   ":root {",
-  "  --rosa:#d4006a; --rosa2:#a30052; --berenjena:#2b0f2e; --cempa:#ffc21a; --azul:#1257b5; --menta:#eaf4ef; --menta2:#d3e7dd;",
+  "  --rosa:#d4006a; --rosa2:#a30052; --berenjena:#2b0f2e; --cempa:#ffc21a; --eco:#ff7bb5; --berenjena2:#4d2152; --azul:#1257b5; --menta:#eaf4ef; --menta2:#d3e7dd;",
   "  --papel:#fff; --tinta:#2b0f2e; --gris:#5a4660; --suave:#6c5a71; --linea:#d5e2db; --borde:#a9bdb3;",
   "  --rojo:#b3141b; --rojof:#fde9e7; --ambar:#8a4b00; --ambarf:#fff0cc; --verde:#08694a; --verdef:#d8f1e5;",
   "  --titulo: Sansita, Georgia, serif; --lado: max(28px, calc((100vw - 1290px) / 2));",
@@ -878,7 +934,7 @@ var INTERFAZ_ = [
   ".atajos { display: flex; gap: 18px; align-items: center; padding-bottom: 8px; white-space: nowrap; }",
   ".atajos a:not(.boton) { color: #fff; font-weight: 500; }",
   ".atajos .boton { background: var(--cempa); color: var(--berenjena); }",
-  ".atajos .boton:hover { background: #ffd65f; }",
+  ".atajos .boton:hover { background: color-mix(in srgb, var(--cempa), #fff 28%); }",
   ".contenido { padding: 32px var(--lado) 72px; }",
   "",
   "/* Títulos y botones */",
@@ -893,7 +949,7 @@ var INTERFAZ_ = [
   ".saludo p { margin: 0; }",
   ".acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }",
   ".boton { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 6px; padding: 9px 16px; font-weight: 600; border: 1px solid transparent; cursor: pointer; background: var(--berenjena); color: #fff; white-space: nowrap; }",
-  ".boton:hover { background: #4d2152; text-decoration: none; }",
+  ".boton:hover { background: var(--berenjena2); text-decoration: none; }",
   ".boton.sec { background: #fff; color: var(--tinta); border-color: var(--borde); }",
   ".boton.sec:hover { background: var(--menta); }",
   ".boton.peligro { background: #fff; color: var(--rojo); border-color: #e5a9a6; }",
@@ -990,12 +1046,12 @@ var INTERFAZ_ = [
   ".barras > div { display: grid; grid-template-rows: minmax(0, 1fr) auto; text-align: center; min-width: 0; }",
   ".barras .cols { display: flex; justify-content: center; align-items: flex-end; gap: 2px; border-bottom: 2px solid var(--berenjena); padding-top: 24px; }",
   ".barras .col { position: relative; width: 24px; background: var(--azul); border-radius: 4px 4px 0 0; }",
-  ".barras .col.dos { background: var(--rosa); }",
+  ".barras .col.dos { background: #d4006a; } /* fijo: con una marca azul se confundiría con la otra serie */",
   ".barras .col > span { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 13.5px; white-space: nowrap; }",
   ".barras small { padding-top: 6px; font-size: 14px; color: var(--gris); }",
   ".leyenda { display: flex; gap: 16px; font-size: 14px; color: var(--gris); }",
   ".leyenda i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; background: var(--azul); }",
-  ".leyenda i.dos { background: var(--rosa); }",
+  ".leyenda i.dos { background: #d4006a; }",
   ".tendidas { display: grid; gap: 12px; }",
   ".tendidas li { display: grid; gap: 4px; }",
   ".tendidas div { display: flex; justify-content: space-between; gap: 10px; }",
@@ -1169,6 +1225,8 @@ var INTERFAZ_ = [
   ".ficha { background: none; border: 0; border-bottom: 3px solid transparent; padding: 7px 0 5px; color: var(--gris); cursor: pointer; font-weight: 500; }",
   ".ficha:hover { color: var(--tinta); border-color: var(--menta2); }",
   ".ficha[aria-pressed=true] { border-color: var(--rosa); color: var(--tinta); font-weight: 700; }",
+  ".ficha[aria-current] { border-color: var(--rosa); color: var(--tinta); font-weight: 700; }",
+  "a.ficha:hover { text-decoration: none; }",
   ".empuja { margin-left: auto; gap: 18px; }",
   ".aviso { background: var(--ambarf); padding: 8px var(--lado); color: #5c3500; }",
   "",
@@ -1204,10 +1262,33 @@ var INTERFAZ_ = [
   "dialog .acciones { justify-content: flex-end; margin-top: 18px; }",
   ".clave { font: 600 19px/1.4 ui-monospace, Menlo, Consolas, monospace; background: var(--menta); border-radius: 6px; padding: 10px 12px; margin-top: 10px; user-select: all; }",
   "",
+  "/* Personalización */",
+  ".angosta { max-width: 660px; }",
+  ".marca .logo { height: 52px; width: auto; max-width: 230px; object-fit: contain; background: #fff; border-radius: 6px; padding: 5px 8px; flex: none; }",
+  ".entrada .logo { display: block; max-width: 230px; max-height: 96px; margin-bottom: 20px; }",
+  ".forma.tarjeta .arriba { padding-top: 20px; margin-top: 8px; }",
+  ".forma.tarjeta h2 { margin-bottom: 10px; }",
+  ".pon-logo { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }",
+  ".pon-logo .muestra { width: 190px; height: 96px; background: #fff; border: 1px dashed var(--borde); border-radius: 6px; display: grid; place-items: center; padding: 8px; }",
+  ".pon-logo .muestra img { max-width: 172px; max-height: 78px; }",
+  ".pon-logo .menor { margin-top: 8px; }",
+  "#elige-logo { position: absolute; width: 1px; height: 1px; opacity: 0; }",
+  ".boton:has(#elige-logo:focus-visible) { outline: 3px solid var(--azul); outline-offset: 2px; }",
+  ".paletas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }",
+  ".paletas button { border: 1px solid var(--borde); background: #fff; border-radius: 6px; padding: 6px 6px 8px; cursor: pointer; font-size: 14px; }",
+  ".paletas button:hover { border-color: var(--berenjena); }",
+  ".paletas button[aria-pressed=true] { border-color: var(--berenjena); box-shadow: 0 0 0 2px var(--berenjena); font-weight: 700; }",
+  ".paletas i { display: block; height: 38px; border-radius: 3px; margin-bottom: 6px; }",
+  ".campo input[type=color] { padding: 4px; cursor: pointer; }",
+  ".previa { position: sticky; top: 76px; } .previa h2 { font-size: 21px; margin-bottom: 12px; } .previa > .menor { margin-top: 12px; }",
+  ".papel.chico { font-size: 14px; } .papel.chico .cab { padding: 16px 18px; gap: 10px; } .papel.chico .cab b { font-size: 21px; } .papel.chico .logo { max-width: 150px; max-height: 60px; }",
+  ".papel.chico .portada { height: 120px; } .papel.chico .portada .escena { height: 100%; } .papel.chico .portada h1 { position: absolute; left: 18px; bottom: 14px; font-size: 30px; padding: 0; } .papel.chico .int { padding: 6px 18px 18px; } .papel.chico .total b { font-size: 24px; margin: 0; }",
+  "",
   "/* Cotización para el cliente */",
   ".papel { max-width: 800px; margin: 0 auto; background: #fff; overflow: hidden; box-shadow: 0 0 0 1px var(--linea); print-color-adjust: exact; -webkit-print-color-adjust: exact; }",
   ".papel .cab { display: flex; justify-content: space-between; gap: 20px; padding: 26px 40px 20px; }",
   ".papel .cab > div { min-width: 0; overflow-wrap: anywhere; } .papel .cab > div:last-child { flex: none; }",
+  ".papel { border-top: 8px solid var(--rosa); } .papel .logo { display: block; max-width: 240px; max-height: 100px; margin-bottom: 10px; }",
   ".papel .cab b { font: 800 28px/1.1 var(--titulo); }",
   ".papel .portada { height: 260px; position: relative; background: var(--c); }",
   ".papel .portada h1 { position: absolute; left: 40px; bottom: 26px; color: #fff; font-size: 48px; font-weight: 800; line-height: 1.02; max-width: 340px; }",
@@ -1248,6 +1329,7 @@ var INTERFAZ_ = [
   "  .campo input, .campo select, .campo textarea, .busca input { font-size: 16px; }",
   "  .entrada { grid-template-columns: 1fr; grid-template-rows: 220px 1fr; } .entrada .cuerpo { align-self: start; } .entrada h1 { font-size: 38px; }",
   "  .papel .cab, .papel .int { padding-left: 20px; padding-right: 20px; } .papel dl { grid-template-columns: 1fr 1fr; }",
+  "  .paletas { grid-template-columns: 1fr 1fr; } .previa { position: static; } .marca .logo { height: 44px; max-width: 96px; } .marca .logo:only-child { max-width: 180px; } .marca .logo + span { font-size: 20px; }",
   "  .papel .portada { height: auto; } .papel .portada .escena { height: 170px; } .papel .portada h1 { position: static; padding: 6px 20px 20px; font-size: 40px; max-width: none; } .papel .total b { font-size: 26px; } .papel .cab { flex-direction: column; gap: 12px; } .papel .cab > div:last-child { text-align: left !important; }",
   "  .panel { left: 0; right: 0; bottom: 0; width: auto; max-width: none; border-radius: 14px 14px 0 0; padding-bottom: max(10px, env(safe-area-inset-bottom)); max-height: 82vh; }",
   "  .panel-fondo { display: block; position: fixed; inset: 0; z-index: 54; background: rgba(43,15,46,.55); }",
@@ -1260,6 +1342,8 @@ var INTERFAZ_ = [
   "  @page { margin: 12mm; }",
   "  .cabeza, .no-imprimir, #globo, .aviso, #trabajando, #tip { display: none !important; }",
   "  .contenido { padding: 0; } .papel { box-shadow: none; max-width: none; }",
+  "  .papel .logo { max-height: 72px; } .papel .portada { height: 215px; } .papel .cab { padding-top: 20px; } .papel .int { padding-bottom: 0; } .papel dl { margin-bottom: 18px; } .papel .notas { margin-top: 20px; }",
+  "  #app { min-height: 0; }",
   "}",
   "</style>",
   "</head>",
@@ -1309,6 +1393,9 @@ var INTERFAZ_ = [
   "}",
   "function plano(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''); }",
   "function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }",
+  "",
+  "/** Nombre, logo y colores; doGet los escribe aquí. */",
+  "var MARCA = /*marca*/null;",
   "",
   "// ===== Datos en memoria y cálculos =====",
   "var DB = {}, YO = null, INFO = {}, indices = {};",
@@ -1465,7 +1552,7 @@ var INTERFAZ_ = [
   "/** Etiqueta de equipaje con la clave del destino. */",
   "function etiqueta(destino, clase) { return '<span class=\"tag ' + (clase || '') + '\" style=\"' + tinta(destino) + '\" aria-hidden=\"true\">' + (claveDestino(destino) || icono('vuelo')) + '</span>'; }",
   "/** Marca del sistema: la etiqueta de equipaje con su eco. Es el mismo dibujo de icono/favicon.svg. */",
-  "var SELLO = '<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g transform=\"rotate(-38 32 32)\" stroke-linejoin=\"round\"><path d=\"M12 32L21 21H51V43H21z\" fill=\"#ff7bb5\" stroke=\"#ff7bb5\" stroke-width=\"19\"/><path d=\"M12 32L21 21H51V43H21z\" fill=\"#d4006a\" stroke=\"#d4006a\" stroke-width=\"10\"/><path d=\"M12 32L21 21H51V43H21z\" fill=\"#ffc21a\" stroke=\"#ffc21a\" stroke-width=\"2\"/><circle cx=\"23\" cy=\"32\" r=\"3.8\" fill=\"#d4006a\"/></g></svg>';",
+  "var SELLO = '<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g transform=\"rotate(-38 32 32)\" stroke-linejoin=\"round\"><path d=\"M12 32L21 21H51V43H21z\" style=\"fill:var(--eco);stroke:var(--eco)\" stroke-width=\"19\"/><path d=\"M12 32L21 21H51V43H21z\" style=\"fill:var(--rosa);stroke:var(--rosa)\" stroke-width=\"10\"/><path d=\"M12 32L21 21H51V43H21z\" style=\"fill:var(--cempa);stroke:var(--cempa)\" stroke-width=\"2\"/><circle cx=\"23\" cy=\"32\" r=\"3.8\" style=\"fill:var(--rosa)\"/></g></svg>';",
   "// ===== Piezas =====",
   "var ICO = {",
   "  tablero: 'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z', clientes: 'M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.500 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7M21 20v-1a4 4 0 0 0-3-3.850M16 4.200a3.500 3.500 0 0 1 0 6.600',",
@@ -1761,8 +1848,8 @@ var INTERFAZ_ = [
   "  imprimir: function (id) {",
   "    var base = uno('cotizaciones', id); if (!base) return noEsta();",
   "    var c = verCot(base), a = uno('agencia', 'agencia') || {}, gente = c.adultos + c.menores, noches = c.fecha_inicio && c.fecha_fin ? dias(c.fecha_inicio, c.fecha_fin) : 0;",
-  "    return '<div class=\"no-imprimir encabezado\" style=\"max-width:800px;margin:0 auto 14px\">' + ir('cotizacion/' + id, 'Volver a la cotización') + '<button type=\"button\" class=\"boton\" data-imprimir>Imprimir o guardar PDF</button></div>' + (sinAgencia() ? '<p class=\"no-imprimir error\" style=\"max-width:800px;margin:0 auto 14px\">Esta cotización todavía dice “Mi agencia”. ' + (YO.rol === 'duena' ? 'Pon el nombre de tu agencia en ' + ir('cuenta', 'Cuenta') + ' antes de mandarla.' : 'Pide a la dueña que ponga el nombre en Cuenta.') + '</p>' : '') +",
-  "      '<article class=\"papel\"><div class=\"cab\"><div><b>' + esc(a.nombre) + '</b><div class=\"menor\">' + [a.telefono, a.correo].filter(Boolean).map(esc).join('<br>') + '</div></div><div style=\"text-align:right\"><strong>Cotización ' + esc(c.folio) + (c.version > 1 ? ' v' + c.version : '') + '</strong><div class=\"menor\">' + fecha(local(c.creado_en)) + '</div>' + (c.vigencia ? '<div class=\"menor\">Vigente hasta ' + fecha(c.vigencia) + '</div>' : '') + '</div></div>' +",
+  "    return '<div class=\"no-imprimir encabezado\" style=\"max-width:800px;margin:0 auto 14px\">' + ir('cotizacion/' + id, 'Volver a la cotización') + '<button type=\"button\" class=\"boton\" data-imprimir>Imprimir o guardar PDF</button></div>' + (sinAgencia() ? '<p class=\"no-imprimir error\" style=\"max-width:800px;margin:0 auto 14px\">Esta cotización todavía dice “Mi agencia”. ' + (YO.rol === 'duena' ? 'Pon el nombre de tu agencia en ' + ir('configuracion', 'Configuración') + ' antes de mandarla.' : 'Pide a la dueña que ponga el nombre en Configuración.') + '</p>' : '') +",
+  "      '<article class=\"papel\">' + membrete(a, '<strong>Cotización ' + esc(c.folio) + (c.version > 1 ? ' v' + c.version : '') + '</strong><div class=\"menor\">' + fecha(local(c.creado_en)) + '</div>' + (c.vigencia ? '<div class=\"menor\">Vigente hasta ' + fecha(c.vigencia) + '</div>' : '') ) +",
   "      '<div class=\"portada\" style=\"' + tinta(c.destino) + '\">' + escena(c.destino) + '<h1>' + esc(c.destino) + '</h1></div><div class=\"int\"><dl><div><dt>Preparada para</dt><dd>' + esc(c.cliente) + '</dd></div><div><dt>Salida</dt><dd>' + (c.fecha_inicio ? fecha(c.fecha_inicio) : 'Por definir') + '</dd></div><div><dt>Regreso</dt><dd>' + (c.fecha_fin ? fecha(c.fecha_fin) : 'Por definir') + (noches > 0 ? '<div class=\"menor\" style=\"font-weight:400\">' + plural(noches, 'noche', 'noches') + '</div>' : '') + '</dd></div><div><dt>Viajan</dt><dd>' + personas(c) + '</dd></div></dl>' +",
   "      '<h2>Tu viaje incluye</h2>' + de('cotizacion_servicios', 'cotizacion_id', id).sort(por('orden')).map(function (s) {",
   "        return '<div class=\"serv\">' + redondo(s.tipo) + '<div><strong>' + esc(s.descripcion) + '</strong><div class=\"menor\">' + ETQ.tipo_servicio[s.tipo] + (s.fecha ? ', ' + fecha(s.fecha) : '') + (s.cantidad !== 1 ? ', cantidad ' + s.cantidad : '') + '</div></div><div class=\"num\">' + dinero(s.cantidad * s.precio_unitario) + '</div></div>';",
@@ -1876,21 +1963,25 @@ var INTERFAZ_ = [
   "      }).join('') + '</div>' : '<p class=\"vacio\">Todavía no hay proveedores.</p>');",
   "  },",
   "",
-  "  cuenta: function () {",
+  "  configuracion: function (cual) {",
   "    var a = uno('agencia', 'agencia') || {}, duena = YO.rol === 'duena';",
-  "    var html = encabezado('Cuenta y agencia', 'Tus datos, los de la agencia y quién puede entrar', INFO.hoja && !window.DEMOSTRACION ? '<a class=\"boton sec\" target=\"_blank\" rel=\"noopener\" href=\"' + esc(INFO.hoja) + '\">Abrir la hoja de cálculo</a>' : '') + '<div class=\"rejilla r2 separa\">';",
-  "    html += tarjeta('Datos de la agencia', duena ? forma('agencia', 'editarAgencia', { v: a.actualizado_en }, 2, campo('Nombre', 'nombre', a.nombre, 'required', 'todo') + campo('Teléfono', 'telefono', a.telefono, 'type=\"tel\"', 'todo') + campo('Correo', 'correo', a.correo, 'type=\"email\"', 'todo') + enviar('Guardar', 'sec')) + '<p class=\"menor\" style=\"margin-top:10px\">Aparecen en la cotización que ve el cliente.</p>' : '<p>' + esc(a.nombre) + '</p>');",
-  "    html += tarjeta('Mis datos', '<div class=\"quien separa\"><div><b>' + esc(YO.nombre) + '</b><p class=\"menor\">' + ETQ.rol[YO.rol] + ', ' + esc(YO.correo) + '</p></div></div>' + forma('mi-nombre', 'editarMiNombre', {}, 1, campo('Nombre', 'nombre', YO.nombre, 'required', 'todo') + enviar('Guardar', 'sec')) + '<div class=\"arriba\">' + (INFO.propietario ? '<p class=\"menor\">Entras con tu cuenta de Google porque tú publicaste el sistema. No necesitas contraseña.</p>' :",
+  "    var hojas = duena ? [['agencia', 'Agencia'], ['marca', 'Personalización'], ['equipo', 'Equipo'], ['yo', 'Mi cuenta']] : [['yo', 'Mi cuenta'], ['equipo', 'Equipo']];",
+  "    if (!hojas.some(function (x) { return x[0] === cual; })) cual = hojas[0][0];",
+  "    var html = encabezado('Configuración', '', INFO.hoja && !window.DEMOSTRACION ? '<a class=\"boton sec\" target=\"_blank\" rel=\"noopener\" href=\"' + esc(INFO.hoja) + '\">Abrir la hoja de cálculo</a>' : '') +",
+  "      '<nav class=\"filtros\" aria-label=\"Configuración\">' + hojas.map(function (x) { return ir('configuracion/' + x[0], x[1], 'ficha', x[0] === cual ? 'aria-current=\"page\"' : ''); }).join('') + '</nav>';",
+  "    if (cual === 'marca') return html + pestanaMarca(a);",
+  "    if (cual === 'agencia') html += '<div class=\"angosta\">' + tarjeta('Datos de la agencia', forma('agencia', 'editarAgencia', { v: a.actualizado_en }, 2, campo('Nombre', 'nombre', a.nombre, 'required', 'todo') + campo('Teléfono', 'telefono', a.telefono, 'type=\"tel\"', 'todo') + campo('Correo', 'correo', a.correo, 'type=\"email\"', 'todo') + enviar('Guardar', 'sec')) + '<p class=\"menor\" style=\"margin-top:10px\">Aparecen en la cotización que ve el cliente.</p>') + '</div>';",
+  "    if (cual === 'yo') html += '<div class=\"angosta\">' + tarjeta('Mis datos', '<div class=\"quien separa\"><div><b>' + esc(YO.nombre) + '</b><p class=\"menor\">' + ETQ.rol[YO.rol] + ', ' + esc(YO.correo) + '</p></div></div>' + forma('mi-nombre', 'editarMiNombre', {}, 1, campo('Nombre', 'nombre', YO.nombre, 'required', 'todo') + enviar('Guardar', 'sec')) + '<div class=\"arriba\">' + (INFO.propietario ? '<p class=\"menor\">Entras con tu cuenta de Google porque tú publicaste el sistema. No necesitas contraseña.</p>' :",
   "      forma('mi-clave', 'cambiarMiClave', {}, 2, campo('Nueva contraseña', 'clave', '', 'type=\"password\" minlength=\"8\" required autocomplete=\"new-password\"') + campo('Repítela', 'repetir', '', 'type=\"password\" minlength=\"8\" required autocomplete=\"new-password\"') + enviar('Cambiar contraseña', 'sec'))) + '</div>') + '</div>';",
-  "    html += tarjeta('Equipo', tablaHtml(['Persona', 'Rol', '>Viajes vendidos', '>Ventas', 'Acceso', ''], tabla('perfiles').slice().sort(por('nombre')).map(function (u) {",
+  "    if (cual === 'equipo') html += tarjeta('Equipo', tablaHtml(['Persona', 'Rol', '>Viajes vendidos', '>Ventas', 'Acceso', ''], tabla('perfiles').slice().sort(por('nombre')).map(function (u) {",
   "      var v = de('expedientes', 'asesor_id', u.id).filter(function (e) { return e.estado !== 'cancelado'; });",
   "      return '<tr>' + td('<div class=\"quien\"><div><b>' + esc(u.nombre) + '</b><div class=\"menor\">' + esc(u.correo) + '</div></div></div>') + td(ETQ.rol[u.rol]) + td(v.length, 'num') + td(dinero(suma(v, function (e) { return e.total; })), 'num') + td(u.activo ? 'Activo' : '<span class=\"rojo\">Sin acceso</span>') + td(!duena || u.id === YO.id ? '' :",
   "        boton(u.rol === 'duena' ? 'Hacer asesor' : 'Hacer dueña', 'editarUsuario', { id: u.id, rol: u.rol === 'duena' ? 'asesor' : 'duena', activo: u.activo }, 'liga', u.rol === 'duena' ? '' : 'data-confirma=\"Como dueña podrá registrar pagos a proveedores y administrar usuarios. ¿Continuar?\"') +",
   "        boton('Nueva contraseña', 'claveNueva', { id: u.id }, 'liga', 'data-confirma=\"La contraseña actual de ' + esc(u.nombre) + ' dejará de servir. ¿Continuar?\"') +",
   "        boton(u.activo ? 'Quitar acceso' : 'Dar acceso', 'editarUsuario', { id: u.id, rol: u.rol, activo: !u.activo }, 'liga tenue'), 'nr num') + '</tr>';",
   "    })) + (duena ? '<div class=\"cuerpo\">' + forma('usuario-nuevo', 'crearUsuario', {}, 3, campo('Nombre', 'nombre', '', 'required') + campo('Correo', 'correo', '', 'type=\"email\" required') + selector('Rol', 'rol', ETQ.rol, 'asesor') + enviar(icono('mas') + 'Agregar usuario', 'sec')) + '<p class=\"menor\" style=\"margin-top:10px\">Te mostraremos una contraseña temporal para que se la des.</p></div>' : ''), '', true);",
-  "    if (duena && INFO.ejemplo) html += '<div style=\"height:18px\"></div>' + tarjeta('Datos de ejemplo', '<p style=\"margin-bottom:12px;max-width:75ch\">Cuando quieras empezar con tu información real, quita los clientes, viajes y pagos de ejemplo. Lo que hayas capturado con clientes tuyos se conserva.</p>' +",
-  "      forma('borrar-ejemplo', 'borrarEjemplo', {}, 2, campo('Escribe BORRAR para confirmar', 'confirmacion', '', 'required autocomplete=\"off\"') + '<div class=\"todo\"><button class=\"boton peligro\">Quitar datos de ejemplo</button></div>'));",
+  "    if (cual === 'agencia' && INFO.ejemplo) html += '<div class=\"angosta\" style=\"margin-top:18px\">' + tarjeta('Datos de ejemplo', '<p style=\"margin-bottom:12px;max-width:75ch\">Cuando quieras empezar con tu información real, quita los clientes, viajes y pagos de ejemplo. Lo que hayas capturado con clientes tuyos se conserva.</p>' +",
+  "      forma('borrar-ejemplo', 'borrarEjemplo', {}, 2, campo('Escribe BORRAR para confirmar', 'confirmacion', '', 'required autocomplete=\"off\"') + '<div class=\"todo\"><button class=\"boton peligro\">Quitar datos de ejemplo</button></div>')) + '</div>';",
   "    return html;",
   "  }",
   "};",
@@ -1928,7 +2019,7 @@ var INTERFAZ_ = [
   "function sinNombre() { return YO.nombre === String(YO.correo).split('@')[0]; }",
   "function bienvenida() {",
   "  var duena = YO.rol === 'duena', falta = duena && sinAgencia(), ejemplo = duena ? boton('Ver con datos de ejemplo', 'cargarEjemplo', {}) : '';",
-  "  var listo = falta ? ['Ponle el nombre de tu agencia', 'Va en la cotización que recibe el cliente, junto con tu teléfono y correo.', ir('cuenta', 'Poner mis datos', 'boton') + ir('cliente-nuevo', 'Primer cliente', 'boton sec')] :",
+  "  var listo = falta ? ['Ponle el nombre de tu agencia', 'Va en la cotización que recibe el cliente, junto con tu teléfono y correo.', ir('configuracion', 'Poner mis datos', 'boton') + ir('cliente-nuevo', 'Primer cliente', 'boton sec')] :",
   "    ['Empieza con tu primer cliente', duena ? 'También puedes ver cada pantalla con datos de ejemplo y quitarlos después.' : 'Después podrás hacerle su primera cotización.', ir('cliente-nuevo', icono('mas') + 'Primer cliente', 'boton') + ejemplo];",
   "  return '<section class=\"boleto\" style=\"' + tinta('') + '\"><div class=\"vista\">' + escena('') + '<div><p>Tu sistema está listo</p><h2>' + listo[0] + '</h2><p>' + listo[1] + '</p><div class=\"acciones\">' + listo[2] + '</div></div></div>' +",
   "    '<div class=\"talon\"><b style=\"font:700 18px var(--titulo)\">Así funciona</b><ul class=\"revision\"><li>' + icono('clientes') + '<span>Registra al cliente y a quienes viajan</span></li><li>' + icono('cotizaciones') + '<span>Arma la cotización con costo y precio</span></li><li>' + icono('expedientes') + '<span>Si acepta, se crea su viaje</span></li><li>' + icono('pagos') + '<span>Registra pagos y confirma reservas</span></li></ul></div></section>';",
@@ -2241,6 +2332,128 @@ var INTERFAZ_ = [
   "  c.classList.add('contado'); // El campo va primero para que tocar la etiqueta lleve a él y no al botón de quitar; el orden visual lo da el CSS.",
   "  w.appendChild(c); w.appendChild(hacer(-1, 'Quitar')); w.appendChild(hacer(1, 'Agregar'));",
   "}",
+  "// ===== Marca de la agencia: logo y colores =====",
+  "var ROSA = '#d4006a', CEMPA = '#ffc21a';",
+  "var PALETAS = [['Rosa mexicano', ROSA, CEMPA], ['Azul mar', '#0b5fa5', '#ffc94d'], ['Turquesa', '#08757a', '#ffb84d'], ['Verde selva', '#1f6b3a', '#f5d04a'], ['Terracota', '#b4431b', '#ffd27a'], ['Vino', '#8a1538', '#f2b8a0'], ['Morado', '#5b2e9e', '#ffcf3f'], ['Grafito', '#30343b', '#ffb000']];",
+  "",
+  "/** Antes de entrar no hay datos: se usa la marca que el servidor puso en la página. */",
+  "function marca() { return uno('agencia', 'agencia') || MARCA || {}; }",
+  "",
+  "function rgb(hex) { return [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16) / 255; }); }",
+  "function hsl(hex) {",
+  "  var c = rgb(hex), M = Math.max.apply(null, c), m = Math.min.apply(null, c), d = M - m, l = (M + m) / 2, h = 0;",
+  "  if (d) h = M === c[0] ? (c[1] - c[2]) / d + 6 : M === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4;",
+  "  return [h * 60 % 360, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l];",
+  "}",
+  "function deHsl(h, s, l) {",
+  "  l = Math.max(0, Math.min(1, l));",
+  "  return '#' + [0, 8, 4].map(function (n) { var k = (n + h / 30) % 12, v = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return ('0' + Math.round(v * 255).toString(16)).slice(-2); }).join('');",
+  "}",
+  "function contraste(a, b) {",
+  "  var luz = function (x) { var c = rgb(x).map(function (v) { return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };",
+  "  var x = luz(a), y = luz(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);",
+  "}",
+  "/** Aclara u oscurece un color, sin cambiarle el tono, hasta que se lea sobre el otro. */",
+  "function legible(color, sobre, minimo, paso) {",
+  "  var c = hsl(color), l = c[2], r = color;",
+  "  while (contraste(r, sobre) < minimo && l > 0 && l < 1) { l += paso; r = deHsl(c[0], c[1], l); }",
+  "  return r;",
+  "}",
+  "/** Todos los colores de la interfaz salen del principal y el acento. Los del diseño original ya están en estilos.css. */",
+  "function tema(m) {",
+  "  var color = m.color || ROSA, t = {}, tinta = '#2b0f2e';",
+  "  if (color !== ROSA) {",
+  "    var p = legible(color, '#ffffff', 4.5, -.01), c = hsl(p), h = c[0], s = Math.min(c[1], .5);",
+  "    tinta = deHsl(h, Math.min(c[1], .45), .13);",
+  "    t = { '--rosa': p, '--rosa2': legible(p, '#ffffff', 7, -.01), '--eco': deHsl(h, c[1], Math.min(.82, c[2] + .3)), '--tinta': tinta, '--berenjena': tinta, '--berenjena2': deHsl(h, s, .24),",
+  "      '--gris': deHsl(h, s * .35, .31), '--suave': deHsl(h, s * .3, .37), '--menta': deHsl(h, s * .7, .955), '--menta2': deHsl(h, s * .7, .88), '--linea': deHsl(h, s * .5, .88), '--borde': deHsl(h, s * .3, .7) };",
+  "  }",
+  "  t['--cempa'] = legible(m.acento || CEMPA, tinta, 4.5, .01);",
+  "  return t;",
+  "}",
+  "function aplicarMarca(m) {",
+  "  var raiz = document.documentElement.style, t = tema(m);",
+  "  ['--rosa', '--rosa2', '--eco', '--tinta', '--berenjena', '--berenjena2', '--gris', '--suave', '--menta', '--menta2', '--linea', '--borde', '--cempa'].forEach(function (k) { if (t[k]) raiz.setProperty(k, t[k]); else raiz.removeProperty(k); });",
+  "  // El cartel de un destino que no se reconoce lleva los colores de la agencia.",
+  "  COLORES.mundo = [t['--rosa'] || ROSA, t['--eco'] || '#ff7bb5', t['--cempa']];",
+  "}",
+  "",
+  "function logoHtml(m) { return m.logo ? '<img class=\"logo\" src=\"' + esc(m.logo) + '\" alt=\"' + (m.logo_solo ? esc(m.nombre) : '') + '\">' : ''; }",
+  "function marcaHtml(m) { return (logoHtml(m) || SELLO) + (m.logo && m.logo_solo ? '' : '<span>' + esc(m.nombre) + '</span>'); }",
+  "/** Encabezado de la cotización que ve el cliente. */",
+  "function membrete(m, derecha) {",
+  "  return '<div class=\"cab\"><div>' + logoHtml(m) + (m.logo && m.logo_solo ? '' : '<b>' + esc(m.nombre) + '</b>') + '<div class=\"menor\">' + [m.telefono, m.correo].filter(Boolean).map(esc).join('<br>') + '</div></div><div style=\"text-align:right\">' + derecha + '</div></div>';",
+  "}",
+  "",
+  "function pestanaMarca(m) {",
+  "  var color = m.color || ROSA, acento = m.acento || CEMPA;",
+  "  return '<div class=\"rejilla r32\"><div>' + forma('marca-datos', 'editarMarca', { v: m.actualizado_en }, 2,",
+  "    '<div class=\"todo\"><h2>Logo</h2><div class=\"pon-logo\"><div class=\"muestra\"></div><div><div class=\"acciones\"><label class=\"boton sec\">Elegir imagen<input type=\"file\" id=\"elige-logo\" accept=\"image/*\"></label><button type=\"button\" class=\"liga tenue\" data-quita-logo>Quitar logo</button></div><p class=\"menor\">De preferencia con fondo transparente. Se achica sola.</p></div></div><input type=\"hidden\" name=\"logo\" value=\"' + esc(m.logo) + '\"></div>' +",
+  "    '<div class=\"todo junto-logo\">' + selector('Junto al logo', 'logo_solo', [['si', 'Nada, el logo ya trae el nombre']], m.logo_solo, 'Mostrar el nombre de la agencia') + '</div>' +",
+  "    '<div class=\"todo arriba\"><h2>Colores</h2><div class=\"paletas\">' + PALETAS.map(function (p) { return '<button type=\"button\" data-paleta=\"' + p[1] + ',' + p[2] + '\"><i style=\"background:linear-gradient(90deg,' + p[1] + ' 68%,' + p[2] + ' 68%)\"></i>' + p[0] + '</button>'; }).join('') + '</div></div>' +",
+  "    campo('Color principal', 'color', color, 'type=\"color\"') + campo('Color de acento', 'acento', acento, 'type=\"color\"') + '<p class=\"menor todo\" id=\"nota-color\" hidden></p>' +",
+  "    enviar('Guardar personalización')).replace('class=\"forma\"', 'class=\"forma tarjeta\"') +",
+  "    '</div><section class=\"previa\"><h2>Así la ve tu cliente</h2><div id=\"previa\"></div><p class=\"menor\">Los colores también cambian en todo el sistema. No se guardan hasta que presiones Guardar.</p></section></div>';",
+  "}",
+  "/** Mientras se elige, la página entera se pinta con lo que hay en el formulario. */",
+  "function marcaEnVivo() {",
+  "  var f = $('#marca-datos'); if (!f) return;",
+  "  var e = f.elements, m = Object.assign({}, marca(), { logo: e.logo.value, logo_solo: e.logo_solo.value, color: e.color.value, acento: e.acento.value }), t = tema(m);",
+  "  aplicarMarca(m);",
+  "  $('.marca').innerHTML = marcaHtml(m);",
+  "  $('.muestra', f).innerHTML = logoHtml(m) || '<span class=\"menor\">Sin logo</span>';",
+  "  $('[data-quita-logo]', f).hidden = $('.junto-logo', f).hidden = !m.logo;",
+  "  [].forEach.call(f.querySelectorAll('[data-paleta]'), function (b) { b.setAttribute('aria-pressed', b.dataset.paleta === m.color + ',' + m.acento); });",
+  "  var nota = [];",
+  "  if (m.color !== ROSA && t['--rosa'] !== m.color) nota.push('El color principal se oscurece un poco para que se lean las letras blancas.');",
+  "  if (t['--cempa'] !== m.acento) nota.push('El acento se aclara un poco para que se lean los botones.');",
+  "  $('#nota-color').textContent = nota.join(' '); $('#nota-color').hidden = !nota.length;",
+  "  $('#previa').innerHTML = '<article class=\"papel chico\">' + membrete(m, '<strong>Cotización COT-0001</strong><div class=\"menor\">' + fecha(hoy()) + '</div>') + '<div class=\"portada\" style=\"' + tinta('Cancún') + '\">' + escena('Cancún') + '<h1>Cancún</h1></div><div class=\"int\"><div class=\"serv\">' + redondo('hotel') + '<strong>Hotel 5 noches</strong><div class=\"num\">$18,500.00</div></div><div class=\"total\"><div>Precio total</div><b>$18,500.00</b></div></div></article>';",
+  "}",
+  "",
+  "/** Achica la imagen hasta que quepa en una celda de la hoja, que admite 50,000 caracteres. */",
+  "function prepararLogo(archivo) {",
+  "  return new Promise(function (bien, mal) {",
+  "    if (!/^image\\//.test(archivo.type)) return mal(new Error('Ese archivo no es una imagen.'));",
+  "    if (archivo.size > 15e6) return mal(new Error('La imagen pesa demasiado. Usa una de menos de 15 MB.'));",
+  "    var lector = new FileReader();",
+  "    lector.onerror = function () { mal(new Error('No se pudo leer la imagen.')); };",
+  "    lector.onload = function () {",
+  "      var img = new Image();",
+  "      img.onerror = function () { mal(new Error('No se pudo abrir la imagen. Prueba con una PNG o JPG.')); };",
+  "      img.onload = function () {",
+  "        var w = img.naturalWidth || 300, h = img.naturalHeight || 150;",
+  "        for (var tope = 1; tope > .15; tope *= .8) {",
+  "          var k = Math.min(1, 640 * tope / w, 260 * tope / h), c = document.createElement('canvas');",
+  "          if (/svg/.test(archivo.type)) k = Math.min(640 * tope / w, 260 * tope / h);",
+  "          c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));",
+  "          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);",
+  "          // Safari no escribe WebP: devuelve PNG, que también sirve.",
+  "          var opciones = [c.toDataURL('image/webp', .92), c.toDataURL('image/png')];",
+  "          if (archivo.type === 'image/jpeg') opciones.push(c.toDataURL('image/jpeg', .88));",
+  "          for (var i = 0; i < opciones.length; i++) if (opciones[i].length <= 45000) return bien(opciones[i]);",
+  "        }",
+  "        mal(new Error('No se pudo achicar la imagen. Prueba con otra más sencilla.'));",
+  "      };",
+  "      img.src = lector.result;",
+  "    };",
+  "    lector.readAsDataURL(archivo);",
+  "  });",
+  "}",
+  "function ponerEn(campoReal, valor) { campoReal.value = valor; campoReal.dispatchEvent(new Event('input', { bubbles: true })); campoReal.dispatchEvent(new Event('change', { bubbles: true })); }",
+  "",
+  "document.addEventListener('change', function (ev) {",
+  "  if (ev.target.id !== 'elige-logo' || !ev.target.files[0]) return;",
+  "  var f = $('#marca-datos');",
+  "  prepararLogo(ev.target.files[0]).then(function (logo) { if (document.contains(f)) ponerEn(f.elements.logo, logo); }, function (e) { globo(e.message, true); });",
+  "  ev.target.value = '';",
+  "});",
+  "document.addEventListener('click', function (ev) {",
+  "  var p = ev.target.closest('[data-paleta]'), q = ev.target.closest('[data-quita-logo]'), f = $('#marca-datos'); if (!f) return;",
+  "  if (p) { var c = p.dataset.paleta.split(','); ponerEn(f.elements.color, c[0]); ponerEn(f.elements.acento, c[1]); }",
+  "  if (q) ponerEn(f.elements.logo, '');",
+  "});",
+  "['input', 'change'].forEach(function (tipo) { document.addEventListener(tipo, function (ev) { if (ev.target.form && ev.target.form.id === 'marca-datos') marcaEnVivo(); }); });",
   "",
   "// ===== Dibujo y navegación =====",
   "var ruta = 'tablero', sucias = {};",
@@ -2248,22 +2461,24 @@ var INTERFAZ_ = [
   "function pendientes() { return sucias; }",
   "",
   "function pantallaEntrada(aviso) {",
-  "  YO = null; DB = {}; sucias = {};",
-  "  $('#app').innerHTML = '<main class=\"entrada\"><div class=\"vista\">' + escena('') + '</div><div class=\"cuerpo\"><h1>Entra a tu agencia</h1><p>Usa el correo y la contraseña que te dio la dueña.</p><form id=\"entrar\">' + (aviso ? '<p class=\"error\">' + esc(aviso) + '</p>' : '') +",
+  "  MARCA = marca(); YO = null; DB = {}; indices = {}; sucias = {};",
+  "  aplicarMarca(MARCA);",
+  "  $('#app').innerHTML = '<main class=\"entrada\"><div class=\"vista\">' + escena('') + '</div><div class=\"cuerpo\">' + logoHtml(marca()) + '<h1>' + (marca().nombre && marca().nombre !== 'Mi agencia' ? 'Entra a ' + esc(marca().nombre) : 'Entra a tu agencia') + '</h1><p>Usa el correo y la contraseña que te dio la dueña.</p><form id=\"entrar\">' + (aviso ? '<p class=\"error\">' + esc(aviso) + '</p>' : '') +",
   "    campo('Correo', 'correo', '', 'type=\"email\" required autocomplete=\"username\"') + campo('Contraseña', 'clave', '', 'type=\"password\" required autocomplete=\"current-password\"') + '<button class=\"boton\">Entrar</button></form></div></main>';",
   "}",
   "",
   "function dibujar(olvidar) {",
   "  cerrarPanel();",
   "  if (olvidar) delete sucias[olvidar];",
-  "  var partes = ruta.split('/'), nombre = PANTALLAS[partes[0]] ? partes[0] : 'tablero', agencia = uno('agencia', 'agencia') || {};",
+  "  var partes = ruta.split('/'), nombre = PANTALLAS[partes[0]] ? partes[0] : 'tablero', agencia = marca();",
+  "  aplicarMarca(agencia);",
   "  var activo = { cliente: 'clientes', 'cliente-nuevo': 'clientes', cotizacion: 'cotizaciones', 'cotizacion-nueva': 'cotizaciones', imprimir: 'cotizaciones', expediente: 'expedientes' }[nombre] || nombre;",
   "  var menuAntes = $('.menu'), corrido = menuAntes ? menuAntes.scrollLeft : 0;",
   "  var urgentes = porHacer().filter(function (x) { return x.n === 1; }).length;",
-  "  $('#app').innerHTML = '<div class=\"marco\"><header class=\"cabeza\"><div class=\"marca\">' + SELLO + '<span>' + esc(agencia.nombre) + '</span>' + '</div><div class=\"busca\">' + icono('buscar') + '<input type=\"search\" id=\"hallar\" autocomplete=\"off\" aria-label=\"Buscar en todo el sistema\" placeholder=\"Buscar cliente, destino, folio o localizador\"><div class=\"hallados\" hidden></div></div>' +",
-  "    '<div class=\"yo\"><span>' + esc(YO.nombre) + '</span> ' + ir('cuenta', 'Cuenta', '', nombre === 'cuenta' ? 'aria-current=\"page\"' : '') + (token ? ' <button type=\"button\" class=\"liga\" data-salir>Salir</button>' : '') + '</div><nav class=\"menu\" aria-label=\"Secciones\">' +",
+  "  $('#app').innerHTML = '<div class=\"marco\"><header class=\"cabeza\"><div class=\"marca\">' + marcaHtml(agencia) + '</div><div class=\"busca\">' + icono('buscar') + '<input type=\"search\" id=\"hallar\" autocomplete=\"off\" aria-label=\"Buscar en todo el sistema\" placeholder=\"Buscar cliente, destino, folio o localizador\"><div class=\"hallados\" hidden></div></div>' +",
+  "    '<div class=\"yo\"><span>' + esc(YO.nombre) + '</span> ' + ir('configuracion', 'Configuración', '', nombre === 'configuracion' ? 'aria-current=\"page\"' : '') + (token ? ' <button type=\"button\" class=\"liga\" data-salir>Salir</button>' : '') + '</div><nav class=\"menu\" aria-label=\"Secciones\">' +",
   "    MENU.map(function (m) { return '<a href=\"#' + m[0] + '\" data-ir=\"' + m[0] + '\"' + (activo === m[0] ? ' aria-current=\"page\"' : '') + '>' + m[1] + (m[0] === 'tablero' && urgentes ? '<em title=\"Asuntos urgentes\">' + urgentes + '</em>' : '') + '</a>'; }).join('') + '</nav><div class=\"atajos\">' + ir('cliente-nuevo', 'Nuevo cliente') + ir('cotizacion-nueva', icono('mas') + 'Cotizar', 'boton') + '</div></header><div>' +",
-  "    (INFO.ejemplo && !window.DEMOSTRACION ? '<div class=\"aviso no-imprimir\">Estás viendo datos de ejemplo.' + (YO.rol === 'duena' ? ' Puedes quitarlos en ' + ir('cuenta', 'Cuenta') + '.' : '') + '</div>' : '') + '<main class=\"contenido\">' + PANTALLAS[nombre](partes[1]) + '</main></div></div>';",
+  "    (INFO.ejemplo && !window.DEMOSTRACION ? '<div class=\"aviso no-imprimir\">Estás viendo datos de ejemplo.' + (YO.rol === 'duena' ? ' Puedes quitarlos en ' + ir('configuracion', 'Configuración') + '.' : '') + '</div>' : '') + '<main class=\"contenido\">' + PANTALLAS[nombre](partes[1]) + '</main></div></div>';",
   "  var menu = $('.menu'), aqui = $('[aria-current=page]', menu);",
   "  menu.scrollLeft = corrido;",
   "  if (aqui && (aqui.offsetLeft < menu.scrollLeft || aqui.offsetLeft + aqui.offsetWidth > menu.scrollLeft + menu.clientWidth)) menu.scrollLeft = aqui.offsetLeft - 20;",
@@ -2274,6 +2489,7 @@ var INTERFAZ_ = [
   "    marcar(f);",
   "  });",
   "  vestir($('#app'));",
+  "  marcaEnVivo();",
   "}",
   "function marcar(f) { var fila = f.closest('tr'); if (fila) fila.classList.add('cambiada'); }",
   "",
@@ -2319,7 +2535,7 @@ var INTERFAZ_ = [
   "  if (r.recargar) return recargar().then(function (bien) { if (bien) { navegar('tablero'); globo('Listo'); } });",
   "  if (r.volver_a_entrar) { ponerToken(null); pantallaEntrada('Contraseña cambiada. Entra con la nueva.'); return; }",
   "  if (destino && r.id) navegar(destino + '/' + r.id); else dibujar();",
-  "  if (r.clave) ventana('<h2>Contraseña temporal</h2><p>Para ' + esc(r.correo) + '. Cópiala ahora: no se vuelve a mostrar. Podrá cambiarla en Cuenta.</p><div class=\"clave\">' + esc(r.clave) + '</div><div class=\"acciones\"><button class=\"boton\" value=\"si\">Ya la copié</button></div>');",
+  "  if (r.clave) ventana('<h2>Contraseña temporal</h2><p>Para ' + esc(r.correo) + '. Cópiala ahora: no se vuelve a mostrar. Podrá cambiarla en Configuración, Mi cuenta.</p><div class=\"clave\">' + esc(r.clave) + '</div><div class=\"acciones\"><button class=\"boton\" value=\"si\">Ya la copié</button></div>');",
   "  else globo('Guardado');",
   "}",
   "",
@@ -2441,6 +2657,7 @@ var INTERFAZ_ = [
   "    $('#app').innerHTML = '<main class=\"entrada\"><div class=\"vista\">' + escena('') + '</div><div class=\"cuerpo\"><h1>No se pudo abrir</h1><p>Revisa tu internet y actualiza la página.</p><p class=\"menor\">' + esc(e && e.message) + '</p></div></main>';",
   "  });",
   "}",
+  "if (MARCA) aplicarMarca(MARCA);",
   "historia.empezar(function (inicio) { if (inicio) ruta = inicio; arrancar(); });",
   "})();",
   "</script>",

@@ -199,3 +199,45 @@ test("más filas de las que trae una hoja nueva", () => {
   s.datos().pasajeros.forEach((p) => s.bien("quitarPasajero", { id: p.id }));
   assert.equal(s.datos().pasajeros.length, 0);
 });
+
+const PIXEL = "data:image/png;base64,iVBORw0KGgo=";
+test("personalización: se guarda, llega a la página de entrada y solo la dueña la cambia", () => {
+  const s = sistema();
+  assert.ok(s.doGet().html.includes("var MARCA = null;"), "sin instalar abre con el diseño original");
+  s.bien("inicio");
+  s.bien("editarAgencia", { nombre: "Sol </script> $& Luna", telefono: "33", correo: "" });
+  s.bien("editarMarca", { logo: PIXEL, logo_solo: "si", color: "#0B5FA5", acento: "#ffc94d" });
+  const a = s.datos().agencia[0];
+  assert.deepEqual([a.logo, a.logo_solo, a.color, a.telefono], [PIXEL, "si", "#0b5fa5", "33"]);
+  const pagina = s.doGet();
+  assert.equal(pagina.titulo, "Sol </script> $& Luna");
+  const m = /var MARCA = (.*);\n/.exec(pagina.html)[1];
+  assert.ok(!m.includes("<"));
+  assert.deepEqual(JSON.parse(m), { nombre: "Sol </script> $& Luna", logo: PIXEL, logo_solo: "si", color: "#0b5fa5", acento: "#ffc94d" });
+  s.bien("editarMarca", { logo: "", logo_solo: "si", color: "", acento: "" });
+  assert.equal(s.datos().agencia[0].logo_solo, null);
+  assert.ok(!s.doGet().html.includes(PIXEL), "la página no se queda con el logo anterior");
+  s.mal("editarMarca", { logo: "data:image/svg+xml;base64,AAAA" }, /logo/);
+  s.mal("editarMarca", { logo: "data:image/png;base64," + "A".repeat(49000) }, /logo/);
+  s.mal("editarMarca", { color: "red;}" }, /color/);
+  const u = s.bien("crearUsuario", { nombre: "Eva", correo: "eva@example.com" }).resultado;
+  s.g.estado.visitante = "";
+  s.token = s.bien("entrar", u).token;
+  s.mal("editarMarca", { color: "#000000" }, /Solo la dueña/);
+});
+
+test("una hoja creada con la versión anterior recibe las columnas nuevas sin perder datos", () => {
+  const s = sistema();
+  s.bien("inicio");
+  s.bien("editarAgencia", { nombre: "Sol", telefono: "0331", correo: "" });
+  const h = s.hoja("agencia"), viejas = ["id", "nombre", "telefono", "correo", "creado_en", "actualizado_en"];
+  h.filas = h.filas.map((f) => viejas.map((c) => f[h.filas[0].indexOf(c)]));
+  h.columnas = 6;
+  delete s.g.estado.props.ESQUEMA;
+  s.g.estado.cache = {};
+  assert.equal(s.doGet().titulo, "Agencia de viajes");
+  const a = s.datos().agencia[0];
+  assert.deepEqual([a.nombre, a.telefono, a.logo], ["Sol", "0331", null]);
+  s.bien("editarMarca", { color: "#1f6b3a" });
+  assert.equal(s.datos().agencia[0].color, "#1f6b3a");
+});

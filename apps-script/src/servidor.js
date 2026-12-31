@@ -14,8 +14,10 @@ var VUELTAS_CLAVE_ = 400;
 
 // Tipos de columna: t = texto (también fechas AAAA-MM-DD), n = número, b = sí/no
 var COMUN_ = { creado_en: 't', actualizado_en: 't' };
+// Al agregar columnas a TABLAS_ hay que subir este número: las hojas ya creadas las reciben en la siguiente visita.
+var ESQUEMA_ = '2';
 var TABLAS_ = {
-  agencia: { id: 't', nombre: 't', telefono: 't', correo: 't' },
+  agencia: { id: 't', nombre: 't', telefono: 't', correo: 't', logo: 't', logo_solo: 't', color: 't', acento: 't' },
   perfiles: { id: 't', nombre: 't', correo: 't', rol: 't', activo: 'b' },
   clientes: { id: 't', nombre: 't', telefono: 't', correo: 't', fecha_nacimiento: 't', canal_origen: 't', asesor_id: 't', notas: 't' },
   pasajeros: { id: 't', cliente_id: 't', nombre: 't', fecha_nacimiento: 't', pasaporte_numero: 't', pasaporte_vence: 't' },
@@ -46,12 +48,28 @@ var OPCIONES_ = {
 var FAVICON_ = 'https://raw.githubusercontent.com/gioxsiiw/agencia.viajes/5452efb702af6f4572b46c285893f7648b15553c/apps-script/icono/favicon.png';
 
 function doGet() {
-  var pagina = HtmlService.createHtmlOutput(INTERFAZ_)
-    .setTitle('Agencia de viajes')
+  var marca = marcaPublica_();
+  // La marca viaja dentro de la página para que abra ya con los colores de la agencia, también en la pantalla de entrada.
+  var html = INTERFAZ_.replace('/*marca*/null', function () { return JSON.stringify(marca).replace(/[<\u2028\u2029]/g, function (c) { return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4); }); });
+  var pagina = HtmlService.createHtmlOutput(html)
+    .setTitle(marca && marca.nombre !== 'Mi agencia' ? marca.nombre : 'Agencia de viajes')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   // Google solo acepta el ícono de la pestaña como dirección pública de una imagen. Si un día no responde, el sistema abre igual.
   try { pagina.setFaviconUrl(FAVICON_); } catch (e) {}
   return pagina;
+}
+
+/** Lo que cualquiera puede ver sin entrar: nombre, logo y colores. Nada más de la agencia. */
+function marcaPublica_() {
+  try {
+    if (!propiedades_().getProperty('BASE_ID')) return null;
+    var cache = CacheService.getScriptCache(), guardada = cache.get('marca');
+    if (guardada) return JSON.parse(guardada);
+    CTX_ = nuevoContexto_();
+    var a = buscar_('agencia', 'agencia'), m = a && { nombre: a.nombre, logo: a.logo, logo_solo: a.logo_solo, color: a.color, acento: a.acento };
+    if (m) cache.put('marca', JSON.stringify(m), SESION_SEG_);
+    return m;
+  } catch (e) { return null; } // sin marca el sistema abre igual, con el diseño original
 }
 
 /** Única puerta de datos. Recibe {token, accion, datos} y devuelve texto JSON. */
@@ -62,6 +80,7 @@ function api(peticion) {
     var nombre = String(peticion.accion || '');
     var datos = peticion.datos || {};
     if (nombre === 'inicio' || nombre === 'entrar') prepararBase_();
+    actualizarBase_();
     if (nombre === 'entrar') return JSON.stringify(entrar_(datos));
 
     var perfil = identificar_(peticion.token);
@@ -129,9 +148,30 @@ function prepararBase_() {
     insertar_('agencia', [{ id: 'agencia', nombre: 'Mi agencia', correo: correo }]);
     insertar_('perfiles', [{ nombre: correo.split('@')[0], correo: correo, rol: 'duena', activo: true }]);
     SpreadsheetApp.flush();
+    propiedades_().setProperty('ESQUEMA', ESQUEMA_);
     propiedades_().setProperty('SECRETO', Utilities.getUuid() + Utilities.getUuid());
     // Al final: si algo falla antes, la siguiente visita vuelve a intentarlo completo.
     propiedades_().setProperty('BASE_ID', libro.getId());
+  });
+}
+
+/** Una versión nueva del sistema puede traer columnas nuevas: se agregan al final, sin tocar lo que ya hay. */
+function actualizarBase_() {
+  var p = propiedades_();
+  if (!p.getProperty('BASE_ID') || p.getProperty('ESQUEMA') === ESQUEMA_) return;
+  conCandado_(function () {
+    if (p.getProperty('ESQUEMA') === ESQUEMA_) return;
+    Object.keys(TABLAS_).forEach(function (t) {
+      var hoja = hoja_(t), titulos = hoja.getDataRange().getValues()[0].map(String);
+      var faltan = Object.keys(TABLAS_[t]).filter(function (c) { return titulos.indexOf(c) < 0; });
+      if (!faltan.length) return;
+      var desde = titulos.length + 1, sobran = hoja.getMaxColumns() - titulos.length;
+      if (sobran < faltan.length) hoja.insertColumnsAfter(hoja.getMaxColumns(), faltan.length - sobran);
+      faltan.forEach(function (c, i) { if (TABLAS_[t][c] === 't') hoja.getRange(1, desde + i, hoja.getMaxRows(), 1).setNumberFormat('@'); });
+      hoja.getRange(1, desde, 1, faltan.length).setValues([faltan]).setFontWeight('bold').setBackground('#d7f1ec');
+    });
+    SpreadsheetApp.flush();
+    p.setProperty('ESQUEMA', ESQUEMA_);
   });
 }
 
@@ -401,6 +441,12 @@ function opcion_(d, campo, lista, defecto) {
   return s;
 }
 
+function color_(d, campo) {
+  var s = String(d[campo] || '').toLowerCase();
+  if (s && !/^#[0-9a-f]{6}$/.test(s)) falla_('Revisa el color elegido.');
+  return s || null;
+}
+
 function proveedor_(d) { return d.proveedor_id ? buscar_('proveedores', String(d.proveedor_id), 'el proveedor').id : null; }
 function redondear_(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
 function hoy_() { return Utilities.formatDate(new Date(), ZONA_, 'yyyy-MM-dd'); }
@@ -583,6 +629,16 @@ var ACCIONES_ = {
 
   editarAgencia: { duena: SOLO_DUENA_, hacer: function (d) {
     editar_('agencia', 'agencia', { nombre: texto_(d, 'nombre', 'el nombre', true, 100), telefono: texto_(d, 'telefono', 'el teléfono'), correo: correo_(d) }, d.v);
+    CacheService.getScriptCache().remove('marca');
+  } },
+  editarMarca: { duena: SOLO_DUENA_, hacer: function (d) {
+    var logo = String(d.logo || '');
+    // Una celda admite 50,000 caracteres. La pantalla ya manda la imagen reducida.
+    if (logo && (logo.length > 49000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+=*$/.test(logo))) falla_('No se pudo usar esa imagen como logo. Prueba con otra.');
+    editar_('agencia', 'agencia', {
+      logo: logo || null, logo_solo: logo && d.logo_solo === 'si' ? 'si' : null, color: color_(d, 'color'), acento: color_(d, 'acento')
+    }, d.v);
+    CacheService.getScriptCache().remove('marca');
   } },
   editarMiNombre: { hacer: function (d) { editar_('perfiles', CTX_.perfil.id, { nombre: texto_(d, 'nombre', 'el nombre', true, 100) }); } },
   cambiarMiClave: { hacer: function (d) {
