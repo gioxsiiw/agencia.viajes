@@ -350,3 +350,15 @@ test("recordatorios: se anotan, se regresan y no aceptan datos raros", () => {
   s.bien("quitarRecordatorio", { id: l[0].id });
   assert.equal(s.datos().recordatorios.length, 0);
 });
+
+test("la dueña también entra con su correo y contraseña donde Google no la reconoce, como en su teléfono", () => {
+  const s = sistema(); s.bien("inicio");
+  s.mal("entrar", { correo: "gio@example.com", clave: "" }, /incorrectos/);
+  assert.equal(s.bien("cambiarMiClave", { clave: "mi-clave-larga", repetir: "mi-clave-larga" }).resultado.volver_a_entrar, false);
+  s.g.estado.visitante = "";
+  s.mal("inicio", {}, /correo y contraseña/);
+  const r = s.bien("entrar", { correo: "Gio@example.com", clave: "mi-clave-larga" });
+  s.token = r.token;
+  assert.equal(r.datos.perfiles.find((p) => p.id === r.perfil_id).rol, "duena");
+  s.bien("editarAgencia", { nombre: "Desde el teléfono" });
+});

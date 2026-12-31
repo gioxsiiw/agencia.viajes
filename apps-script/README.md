@@ -36,7 +36,7 @@ Para actualizar: pega el código nuevo en el mismo proyecto y usa **Administrar 
 | Tema | Decisión |
 |---|---|
 | Quién ve la hoja | Solo la cuenta que publicó. La app se ejecuta como esa cuenta, así que nadie más necesita permiso. |
-| Entrar | La cuenta que publicó entra sola. Los demás usan correo y contraseña, porque en cuentas de Gmail Google no le dice a la app quién la visita. |
+| Entrar | La cuenta que publicó entra sola. También puede ponerse una contraseña en Mi cuenta, para su teléfono. Los demás usan correo y contraseña, porque en cuentas de Gmail Google no le dice a la app quién la visita. |
 | Enlace del viajero | `/exec?i=clave`, una clave al azar por viajero y viaje. La página recibe solo ese itinerario: sin precios, notas, pasaportes ni datos de otros pasajeros. No da entrada al sistema. Se apaga o se cambia cuando se quiera, y deja de abrir si el viaje se cancela o 30 días después del regreso. |
 | Contraseñas | Derivadas con sal y una clave secreta, en las propiedades del script, no en la hoja. La sesión dura 6 horas sin uso. |
 | Guardados simultáneos | `LockService`: uno a la vez. Si dos personas editan el mismo registro, la segunda recibe un aviso. |
