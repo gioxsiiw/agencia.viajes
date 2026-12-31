@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Sistema en Google Apps Script: no es parte de la app de Next.js.
+    "apps-script/**",
   ]),
 ]);
 

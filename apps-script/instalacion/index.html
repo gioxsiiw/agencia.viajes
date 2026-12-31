@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instalar el sistema de agencia</title>
+<meta name="claude:search" content="Guía para instalar o actualizar AMMA Travel, el sistema de la agencia de viajes, en la cuenta de Google de la dueña, y ponerlo en su teléfono Android o iPhone.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asap:wght@400;500;600;700&family=Sansita:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light;--rosa:#d4006a;--rosa2:#a30052;--tinta:#2b0f2e;--gris:#5a4660;--menta:#eaf4ef;--menta2:#d3e7dd;--cempa:#ffc21a;--borde:#a9bdb3;--titulo:Sansita,Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--tinta);font:17px/1.55 Asap,system-ui,sans-serif}
+header{background:var(--rosa);color:#fff}
+header>div,main{max-width:820px;margin:auto;padding:36px 20px}
+header svg{width:52px;height:52px;display:block;margin-bottom:12px}
+h1,h2,h3{font-family:var(--titulo);line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,7vw,50px);font-weight:800;margin-bottom:12px}
+h2{font-size:29px;font-weight:800;margin-bottom:10px}
+h3{font-size:22px;font-weight:700;margin:5px 0 8px}
+header p{margin:0;max-width:58ch}
+p{margin:0 0 12px;max-width:66ch}
+ol,ul{margin:0;padding:0;list-style:none}
+section{margin-bottom:44px}
+.paso{display:grid;grid-template-columns:40px 1fr;gap:16px;padding:22px 0;border-top:1px solid var(--menta2)}
+.paso:first-child{border-top:3px solid var(--tinta)}
+.n{font:800 34px/1 var(--titulo);color:var(--rosa)}
+.b{display:inline-block;font:inherit;font-weight:600;border:0;border-radius:6px;background:var(--tinta);color:#fff;padding:10px 18px;min-height:44px;cursor:pointer;text-decoration:none}
+.b:hover{background:#4d2152}.b:disabled{opacity:.6}
+:focus-visible{outline:3px solid #1257b5;outline-offset:3px}
+.puntos{padding-left:20px;list-style:disc;margin-bottom:12px}.puntos li{margin:5px 0}
+.nota{background:var(--menta);border-radius:6px;padding:18px 20px;margin-top:14px}
+.nota p:last-child{margin:0}
+.sua{color:var(--gris)}
+textarea{width:100%;height:180px;margin-top:12px;font:13px/1.4 ui-monospace,monospace;color:inherit;border:1px solid var(--borde);border-radius:6px;padding:10px}
+[hidden]{display:none!important}
+a{color:var(--rosa2)}a.b{color:#fff}
+.revisar li{border-top:1px solid var(--menta2)}
+.revisar label{display:grid;grid-template-columns:24px 1fr;gap:12px;padding:11px 0;cursor:pointer}
+.revisar input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--tinta)}
+.revisar input:checked+span{color:var(--gris);text-decoration:line-through}
+</style>
+</head>
+<body>
+<header><div><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(45 32 32) translate(32 33) scale(.86) translate(-32 -32)" stroke-linejoin="round"><path d="M32 9C34.6 9 36 13 36 17V25L55 37V42L36 36.5V47L42 52V55.5L32 52.8L22 55.5V52L28 47V36.5L9 42V37L28 25V17C28 13 29.4 9 32 9Z" fill="#ff7bb5" stroke="#ff7bb5" stroke-width="13"/><path d="M32 9C34.6 9 36 13 36 17V25L55 37V42L36 36.5V47L42 52V55.5L32 52.8L22 55.5V52L28 47V36.5L9 42V37L28 25V17C28 13 29.4 9 32 9Z" fill="#d4006a" stroke="#d4006a" stroke-width="5"/><path d="M32 9C34.6 9 36 13 36 17V25L55 37V42L36 36.5V47L42 52V55.5L32 52.8L22 55.5V52L28 47V36.5L9 42V37L28 25V17C28 13 29.4 9 32 9Z" fill="#ffc21a"/></g></svg><h1>Instala o actualiza AMMA Travel</h1><p>Se instala desde cualquier computadora y ella lo usa en su teléfono. No se descarga nada.</p></div></header>
+<main>
+<section><h2>¿Ya lo instalaste? Actualízalo</h2><p>La dirección, la hoja y los datos se conservan. Entra con la cuenta de Google de la dueña.</p><ol>
+<li class="paso"><span class="n">1</span><div><h3>Copia el código nuevo</h3><p>Usa el botón <b>Copiar el código</b> del paso 1, más abajo.</p></div></li>
+<li class="paso"><span class="n">2</span><div><h3>Pégalo encima del anterior</h3><p>Abre <a href="https://script.google.com/home">sus proyectos de Apps Script</a> y entra al mismo proyecto. Selecciona todo el código, bórralo, pega el nuevo y guarda con el icono del disquete.</p></div></li>
+<li class="paso"><span class="n">3</span><div><h3>Publica la versión nueva</h3><p>Elige <b>Implementar</b>, <b>Administrar implementaciones</b> y el lápiz. En Versión elige <b>Nueva versión</b>. En Quién tiene acceso elige <b>Cualquier usuario con cuenta de Google</b>. Presiona <b>Implementar</b>.</p><p>No elijas “Nueva implementación”: eso crea otra dirección.</p></div></li>
+<li class="paso"><span class="n">4</span><div><h3>Abre la misma dirección</h3><p>La primera vez tarda un poco más, porque agrega a la hoja lo que usan los planes. Arriba debe decir AMMA Travel y aparecer la pestaña <b>Planes</b>.</p></div></li>
+<li class="paso"><span class="n">5</span><div><h3>Cambia el ícono en su teléfono</h3><p>El acceso directo guarda el ícono anterior. En Android, abre la dirección en Chrome y espera a que cargue. Después quita el acceso directo viejo de la pantalla y vuelve a agregarlo desde los tres puntos. Quitarlo no borra datos.</p></div></li></ol></section>
+<section><h2>Antes de instalarlo por primera vez</h2>
+<p><b>Entra con la cuenta de Google de la dueña</b>, no con la tuya. La cuenta que publica el sistema se queda con la hoja de datos y entra como dueña. Que ella misma escriba su contraseña y acepte los permisos.</p>
+<ul class="puntos"><li><b>¿Ella solo tiene teléfono?</b> Haz los pasos en tu computadora, en una ventana de incógnito donde solo esté abierta su cuenta. Con varias cuentas abiertas, Google puede usar la equivocada.</li><li>Ten su teléfono cerca: Google puede pedir ahí que confirme que es ella.</li><li>Comprueba arriba a la derecha que la foto o la inicial sea la de ella.</li><li>No cierres esa ventana hasta terminar. Al cerrarla, su sesión sale de tu computadora.</li></ul>
+<div class="nota"><p><b>Pruébalo con datos de ejemplo antes de usarlo de verdad.</b> En el paso 5 lo recorres con clientes inventados y después los quitas, para que ella empiece vacío.</p></div></section>
+<section><h2>Instalación</h2><ol>
+<li class="paso"><span class="n">1</span><div><h3>Copia el código</h3><button class="b" id="copiar" disabled>Cargando el código…</button><p class="sua" id="estado" role="status" style="margin-top:10px"></p><textarea id="texto" readonly hidden aria-label="Código del sistema"></textarea><p>¿El botón no funciona? Abre <a href="https://raw.githubusercontent.com/gioxsiiw/agencia.viajes/de8397055cf0fb55d7a42fbe566320cb533504f7/apps-script/dist/Codigo.gs">el código en GitHub</a>, selecciona todo y cópialo.</p></div></li>
+<li class="paso"><span class="n">2</span><div><h3>Pégalo en un proyecto nuevo</h3><p><a class="b" href="https://script.google.com/create">Abrir Google Apps Script</a></p><p>Borra las líneas que trae, pega el código y guarda con el icono del disquete. Arriba cambia “Proyecto sin título” por AMMA Travel: es el nombre que saldrá al pedir los permisos.</p></div></li>
+<li class="paso"><span class="n">3</span><div><h3>Publícalo</h3><p>Arriba a la derecha elige <b>Implementar</b> y luego <b>Nueva implementación</b>. En el engrane elige <b>Aplicación web</b> y deja estas opciones:</p>
+<ul class="puntos"><li><b>Ejecutar como:</b> Yo</li><li><b>Quién tiene acceso:</b> Cualquier usuario con cuenta de Google</li></ul><p>Con esa opción, Google pide una cuenta y después el sistema pide la de la dueña o una contraseña. Los clientes no entran: reciben sus documentos en PDF. La hoja no se comparte.</p>
+<p>Presiona <b>Implementar</b> y después <b>Autorizar acceso</b>.</p>
+<div class="nota"><p><b>Google avisará que la app no está verificada.</b> Sale porque Google no ha revisado este código. La dueña elige <b>Configuración avanzada</b>, luego <b>Ir a</b> (el nombre del proyecto) y acepta.</p><p>Pide permiso para crear y editar hojas de cálculo y para ver su correo. Si aparecen casillas, hay que marcarlas todas. El sistema solo usa la hoja que él mismo crea.</p></div></div></li>
+<li class="paso"><span class="n">4</span><div><h3>Ábrelo y ponle sus datos</h3><p>Google da una dirección que termina en <b>/exec</b>. Ábrela en esa misma ventana. La primera vez puede tardar hasta un minuto, porque crea la hoja.</p><p>El sistema empieza vacío. Presiona <b>Poner mis datos</b> y completa el teléfono y correo de la agencia, y el nombre de la dueña. El nombre AMMA Travel ya está puesto.</p><p>En <b>Configuración</b>, <b>Personalización</b>, sube su logo y elige sus colores. También cambian en los PDF.</p></div></li>
+<li class="paso"><span class="n">5</span><div><h3>Pruébalo con datos de ejemplo</h3><p>En el <b>Tablero</b> presiona <b>Ver con datos de ejemplo</b>. Usa solo esos clientes para la prueba: así todo se quita junto.</p><ul class="revisar"><li><label><input type="checkbox"><span>El nombre de la agencia aparece arriba. En el Google Drive de ella está la hoja de cálculo que termina en “Base de datos”, sin compartir.</span></label></li><li><label><input type="checkbox"><span>Haces una cotización a un cliente de ejemplo con dos servicios, y el botón PDF la saca completa.</span></label></li><li><label><input type="checkbox"><span>Marcas “Cliente aceptó”, se crea el viaje y puedes registrar un pago.</span></label></li><li><label><input type="checkbox"><span>En ese viaje abres Itinerario, presionas Traer de las reservas y sacas el PDF de un viajero.</span></label></li><li><label><input type="checkbox"><span>En Planes abres un plan, lo cotizas a un cliente de ejemplo y el precio sale calculado.</span></label></li><li><label><input type="checkbox"><span>En Finanzas, la utilidad es el precio, menos el costo, más la comisión del proveedor.</span></label></li><li><label><input type="checkbox"><span>Le pones tu número a un cliente de ejemplo. En Recordatorios o en Pagos, el botón de WhatsApp abre tu chat con el mensaje escrito.</span></label></li><li><label><input type="checkbox"><span>Cierras la dirección, la vuelves a abrir y los datos siguen ahí.</span></label></li></ul><p><b>Para dejarlo vacío:</b> en <b>Configuración</b>, <b>Agencia</b>, escribe BORRAR y presiona <b>Quitar datos de ejemplo</b>. El nombre, el logo y los colores se quedan. Puedes hacerlo después de probar también en su teléfono.</p></div></li>
+<li class="paso"><span class="n">6</span><div><h3>Ponle una contraseña para el teléfono</h3><p>En <b>Configuración</b>, <b>Mi cuenta</b>, que ella escriba una contraseña nueva, distinta a la de Google. Le sirve para entrar si el teléfono no reconoce su cuenta. Hazlo antes de cerrar la ventana.</p></div></li>
+</ol></section>
+<section><h2>Ponlo en su teléfono</h2>
+<p>Mándale por WhatsApp la dirección que termina en <b>/exec</b>. Que la abra en el navegador, no dentro de WhatsApp. Google le pedirá su cuenta si no la tiene abierta ahí. Si después el sistema pide entrar, usa su correo y la contraseña del paso 6.</p>
+<ul class="puntos"><li><b>Android, con Chrome:</b> abre la dirección, toca los tres puntos y luego <b>Agregar a la pantalla principal</b>. Si pregunta, elige <b>Crear acceso directo</b>.</li><li><b>iPhone, con Safari:</b> abre la dirección, toca el botón de compartir y luego <b>Agregar a inicio</b>. Si aparece <b>Abrir como app web</b>, apágalo para que use la sesión que ya abrió en Safari.</li></ul>
+<p><b>Nombre e ícono:</b> al agregarlo, el teléfono propone AMMA Travel. Si aparece otro nombre, se escribe a mano en esa misma ventana. En Android debería salir el avioncito con fondo turquesa.</p>
+<p><b>Ícono en iPhone:</b> con Agregar a inicio puede salir otra imagen, porque Google no deja ponerle a estas páginas el ícono que usa Apple. Para que salga el avioncito, usa la app Atajos, que abre la misma dirección:</p>
+<ul class="puntos"><li>Mándale el <a href="icono-iphone.png">ícono para iPhone</a> y que lo guarde en Fotos.</li><li>En <b>Atajos</b> crea un atajo nuevo con la acción <b>Abrir URL</b> y pega la dirección que termina en /exec.</li><li>Abre los detalles del atajo y toca <b>Agregar a pantalla de inicio</b>. Escribe AMMA Travel, toca el ícono, elige <b>Seleccionar foto</b> y luego <b>Agregar</b>.</li></ul>
+<p>Para que entre sola, sin contraseña, debe tener abierta su cuenta de Google en ese mismo navegador. Con solo la contraseña, la sesión se cierra tras 6 horas sin usarlo.</p>
+<ul class="revisar"><li><label><input type="checkbox"><span>Abre desde el ícono de la pantalla de inicio.</span></label></li><li><label><input type="checkbox"><span>Registra un pago de ejemplo desde el teléfono y lo ve guardado.</span></label></li><li><label><input type="checkbox"><span>Saca el PDF de un itinerario, presiona Compartir y se lo manda a sí misma por WhatsApp. Si no aparece Compartir, usa Descargar.</span></label></li></ul>
+<p class="sua">Necesita internet. Los nombres de los botones cambian un poco según la versión.</p></section>
+<section><h2>Al terminar, saca su cuenta de tu computadora</h2>
+<p>Comprueba primero que ella ya entra desde su teléfono. Después cierra todas las ventanas de incógnito. Si usaste una ventana normal, cierra la sesión en la foto de la cuenta y quítala de la lista. Ella puede revisarlo en <a href="https://myaccount.google.com/device-activity">los dispositivos de su cuenta</a>. No guardes su contraseña en tu navegador.</p></section>
+<section><h2>Cuando tenga computadora</h2><p>Abre la misma dirección en Chrome con su cuenta. En los tres puntos, <b>Transmitir, guardar y compartir</b>, puede elegir <b>Instalar página como app</b> o <b>Crear acceso directo</b>. Verá los mismos datos que en el teléfono.</p></section>
+<section style="margin:0"><h2>Para que entre su equipo</h2><p>En <b>Configuración</b>, <b>Equipo</b>, la dueña agrega a cada persona con su correo y le da la dirección y la contraseña temporal. Esa persona necesita una cuenta de Google. No verá costos, comisiones ni ganancias. La hoja de cálculo no se comparte: ahí están los datos de todos los clientes.</p></section>
+</main>
+<script>{
+const b=document.getElementById('copiar'),e=document.getElementById('estado'),t=document.getElementById('texto');let codigo='';
+const amano=()=>{t.hidden=false;t.focus();t.select();e.textContent='Tu navegador no dejó copiar solo. El código está seleccionado abajo: presiona Ctrl+C, o Cmd+C en Mac.'};
+fetch('codigo.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(x=>{codigo=x;t.value=x;b.disabled=false;b.textContent='Copiar el código'}).catch(()=>{b.textContent='No se cargó el código';e.textContent='Actualiza la página para intentarlo otra vez.'});
+b.addEventListener('click',()=>{const c=navigator.clipboard?.writeText(codigo);c?c.then(()=>{b.textContent='Copiado';e.textContent='Listo. Sigue con el paso 2.'},amano):amano()});
+}</script>
+</body>
+</html>

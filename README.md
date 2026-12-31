@@ -1,5 +1,8 @@
 # Agencia de Viajes
 
+> **Versión actual: Google Apps Script + Google Sheets, en [`apps-script/`](apps-script/README.md).**
+> Lo demás de este repositorio es el prototipo anterior en Next.js y Supabase, que se conserva como referencia.
+
 Sistema web para administrar una agencia de viajes: clientes, cotizaciones, expedientes, reservas, pagos y tablero de la dueña.
 
 - **App:** Next.js 16 + TypeScript + Tailwind CSS
