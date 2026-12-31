@@ -155,7 +155,7 @@ function tarjetaViaje(e) {
 }
 
 // ===== Pantallas =====
-var MENU = [['tablero', 'Tablero'], ['clientes', 'Clientes'], ['cotizaciones', 'Cotizaciones'], ['expedientes', 'Expedientes'], ['reservas', 'Reservas'], ['pagos', 'Pagos'], ['finanzas', 'Finanzas'], ['proveedores', 'Proveedores']];
+var MENU = [['tablero', 'Tablero'], ['clientes', 'Clientes'], ['cotizaciones', 'Cotizaciones'], ['expedientes', 'Expedientes'], ['reservas', 'Reservas'], ['pagos', 'Pagos'], ['finanzas', 'Finanzas'], ['recordatorios', 'Recordatorios'], ['proveedores', 'Proveedores']];
 var filtros = {};
 
 var PANTALLAS = {
@@ -383,7 +383,7 @@ var PANTALLAS = {
       tarjeta('Cómo pagan los clientes', tendidas(Object.keys(met).map(function (k) { return [ETQ.metodo_pago[k], met[k], dinero(met[k])]; }).sort(function (x, y) { return y[1] - x[1]; }), 'Sin pagos en el periodo.')) + '</div>' +
       tarjeta('Saldos por cobrar', tablaHtml(['Cliente', 'Viaje', 'Salida', 'Avance', '>Total', '>Debe', ''], cobrar.map(function (e) {
         var c = uno('clientes', e.cliente_id) || {};
-        return '<tr>' + td('<div class="quien"><b>' + esc(e.cliente) + '</b></div>') + td('<div class="quien">' + etiqueta(e.destino) + '<div>' + ir('expediente/' + e.id, esc(e.folio)) + '<div class="menor">' + esc(e.destino) + '</div></div></div>') + td(breve(e.fecha_inicio) + (e.fecha_inicio ? '<div class="menor">' + cuando(e.fecha_inicio) + '</div>' : ''), 'nr') + td('<div style="min-width:90px">' + pista(pct(e.pagado, e.total)) + '<span class="menor">' + pct(e.pagado, e.total) + '%</span></div>') + td(dinero(e.total), 'num') + td('<span class="ambar">' + dinero(e.saldo) + '</span>', 'num') + td(whats(c.telefono) ? '<a class="liga" target="_blank" rel="noopener" href="' + whats(c.telefono) + '?text=' + esc(encodeURIComponent('Hola, te recuerdo que queda un saldo de ' + dinero(e.saldo) + ' de tu viaje a ' + e.destino + '.')) + '">Recordar por WhatsApp</a>' : '', 'nr') + '</tr>';
+        return '<tr>' + td('<div class="quien"><b>' + esc(e.cliente) + '</b></div>') + td('<div class="quien">' + etiqueta(e.destino) + '<div>' + ir('expediente/' + e.id, esc(e.folio)) + '<div class="menor">' + esc(e.destino) + '</div></div></div>') + td(breve(e.fecha_inicio) + (e.fecha_inicio ? '<div class="menor">' + cuando(e.fecha_inicio) + '</div>' : ''), 'nr') + td('<div style="min-width:90px">' + pista(pct(e.pagado, e.total)) + '<span class="menor">' + pct(e.pagado, e.total) + '%</span></div>') + td(dinero(e.total), 'num') + td('<span class="ambar">' + dinero(e.saldo) + '</span>', 'num') + td(whats(c.telefono) ? botonRecuerda({ c: c, tipo: 'cobro', clave: 'cobro:' + e.id, texto: textoCobro(e) }, 'liga', 'Recordar por WhatsApp') : '', 'nr') + '</tr>';
       }), 'Nadie debe nada.'), 'separa', true) + '<div class="rejilla r2">' +
       tarjeta('Pagos de clientes', tablaHtml(['Fecha', 'Cliente', 'Método', '>Monto'], entra.map(function (x) {
         var e = uno('expedientes', x.expediente_id) || {};

@@ -171,6 +171,7 @@ function guardar(accion, datos, formaId) {
 /*[itinerario.js]*/
 /*[viajero.js]*/
 /*[finanzas.js]*/
+/*[recordatorios.js]*/
 
 // ===== Dibujo y navegación =====
 var ruta = 'tablero', sucias = {};
@@ -191,10 +192,11 @@ function dibujar(olvidar) {
   aplicarMarca(agencia);
   var activo = { cliente: 'clientes', 'cliente-nuevo': 'clientes', cotizacion: 'cotizaciones', 'cotizacion-nueva': 'cotizaciones', imprimir: 'cotizaciones', expediente: 'expedientes', itinerario: 'expedientes', viajero: 'expedientes' }[nombre] || nombre;
   var menuAntes = $('.menu'), corrido = menuAntes ? menuAntes.scrollLeft : 0;
+  var avisos = recordatorios().length;
   var urgentes = porHacer().filter(function (x) { return x.n === 1; }).length;
   $('#app').innerHTML = '<div class="marco"><header class="cabeza"><div class="marca">' + marcaHtml(agencia) + '</div><div class="busca">' + icono('buscar') + '<input type="search" id="hallar" autocomplete="off" aria-label="Buscar en todo el sistema" placeholder="Buscar cliente, destino, folio o localizador"><div class="hallados" hidden></div></div>' +
     '<div class="yo"><span>' + esc(YO.nombre) + '</span> ' + ir('configuracion', 'Configuración', '', nombre === 'configuracion' ? 'aria-current="page"' : '') + (token ? ' <button type="button" class="liga" data-salir>Salir</button>' : '') + '</div><nav class="menu" aria-label="Secciones">' +
-    MENU.filter(function (m) { return m[0] !== 'finanzas' || YO.rol === 'duena'; }).map(function (m) { return '<a href="#' + m[0] + '" data-ir="' + m[0] + '"' + (activo === m[0] ? ' aria-current="page"' : '') + '>' + m[1] + (m[0] === 'tablero' && urgentes ? '<em title="Asuntos urgentes">' + urgentes + '</em>' : '') + '</a>'; }).join('') + '</nav><div class="atajos">' + ir('cliente-nuevo', 'Nuevo cliente') + ir('cotizacion-nueva', icono('mas') + 'Cotizar', 'boton') + '</div></header><div>' +
+    MENU.filter(function (m) { return m[0] !== 'finanzas' || YO.rol === 'duena'; }).map(function (m) { return '<a href="#' + m[0] + '" data-ir="' + m[0] + '"' + (activo === m[0] ? ' aria-current="page"' : '') + '>' + m[1] + (m[0] === 'tablero' && urgentes ? '<em title="Asuntos urgentes">' + urgentes + '</em>' : '') + (m[0] === 'recordatorios' && avisos ? '<em title="Recordatorios por enviar">' + avisos + '</em>' : '') + '</a>'; }).join('') + '</nav><div class="atajos">' + ir('cliente-nuevo', 'Nuevo cliente') + ir('cotizacion-nueva', icono('mas') + 'Cotizar', 'boton') + '</div></header><div>' +
     (INFO.ejemplo && !window.DEMOSTRACION ? '<div class="aviso no-imprimir">Estás viendo datos de ejemplo.' + (YO.rol === 'duena' ? ' Puedes quitarlos en ' + ir('configuracion', 'Configuración') + '.' : '') + '</div>' : '') + '<main class="contenido">' + PANTALLAS[nombre](partes[1]) + '</main></div></div>';
   var menu = $('.menu'), aqui = $('[aria-current=page]', menu);
   menu.scrollLeft = corrido;

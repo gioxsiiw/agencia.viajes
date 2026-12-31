@@ -440,13 +440,19 @@ dialog .acciones { justify-content: flex-end; margin-top: 18px; }
 .partes li { display: grid; grid-template-columns: 58px 26px minmax(0, 1fr) auto; gap: 12px; padding: 11px 0; border-top: 1px solid var(--linea); align-items: start; overflow-wrap: anywhere; } .partes time { font-weight: 600; } .partes time .menor { font-weight: 400; } .partes .acciones { flex-wrap: nowrap; gap: 6px; }
 .sugeridos { display: flex; flex-wrap: wrap; gap: 8px; } .sugeridos button { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--borde); background: #fff; border-radius: 5px; padding: 5px 10px; cursor: pointer; font-size: 14px; } .sugeridos button:hover { border-color: var(--berenjena); } .sugeridos svg { width: 14px; height: 14px; }
 .enlace { padding: 8px 0 16px; } .enlace input.suelto { display: block; width: 100%; height: 40px; text-overflow: ellipsis; font-size: 14px; color: var(--gris); margin-bottom: 10px; }
+/* Recordatorios */
+.recado { border-top: 3px solid var(--berenjena); padding: 16px 0 24px; } .recado header { display: flex; gap: 12px; } .recado h2 { font-size: 21px; } .recado h2 a { color: inherit; } .recado .acciones { padding-left: 38px; }
+.burbuja { white-space: pre-line; overflow-wrap: anywhere; background: var(--menta); border-radius: 4px 14px 14px 14px; padding: 12px 16px; margin: 12px 0 14px 38px; max-width: 62ch; }
+
 /* Finanzas */
 .grande { font: 800 25px/1.1 var(--titulo); } .revisar-fin { background: var(--ambarf); justify-content: flex-start; flex-wrap: nowrap; margin-bottom: 26px; } .revisar-fin svg { flex: none; color: var(--ambar); }
 .arriba-suelta { margin-top: 26px; } .tabla td .quien > .ico + div, .tabla td .quien > .redondo + div { min-width: 130px; } .nota-fin { margin-top: 26px; max-width: 80ch; }
 
+@media (max-width: 1340px) {
+  .menu { grid-column: 1 / -1; overflow-x: auto; margin-left: 0; } .cabeza { position: static; } .cabeza { grid-template-columns: minmax(0, 1fr) auto; } .yo { grid-row: 1; grid-column: 2; } .busca { grid-row: 2; grid-column: 1; justify-self: start; } .atajos { grid-row: 2; grid-column: 2; padding: 0; } .menu { grid-row: 3; }
+}
 @media (max-width: 1120px) {
   .r2, .r32 { grid-template-columns: minmax(0, 1fr); } .columnas { grid-template-columns: repeat(4, 240px); overflow-x: auto; }
-  .menu { grid-column: 1 / -1; overflow-x: auto; margin-left: 0; } .cabeza { position: static; } .cabeza { grid-template-columns: minmax(0, 1fr) auto; } .yo { grid-row: 1; grid-column: 2; } .busca { grid-row: 2; grid-column: 1; justify-self: start; } .atajos { grid-row: 2; grid-column: 2; padding: 0; } .menu { grid-row: 3; }
   .boleto h1, .boleto h2 { font-size: 36px; }
   .cifras { gap: 18px 24px; } .cifra b { font-size: 26px; } .cifra b.larga { font-size: 19px; line-height: 1.5; }
 }
@@ -477,7 +483,7 @@ dialog .acciones { justify-content: flex-end; margin-top: 18px; }
   .panel-titulo { display: block; font: 700 21px/1.2 var(--titulo); padding: 14px 16px 4px; } .panel-fecha .panel-titulo { padding: 6px 4px 6px; }
   .panel-lista ul { max-height: none; flex: 1; } .panel li { padding: 13px 10px; } .panel-busca input, .ctl .elige, .ctl .fecha, .ctl .monto { font-size: 16px; }
   .dias button { height: 46px; } .marca svg { width: 34px; height: 34px; } .periodo .empuja { margin: 0; }
-  .barra-viajero { padding: 12px 16px; } .dia li { grid-template-columns: 26px minmax(0, 1fr); gap: 4px 12px; } .dia time { grid-column: 2; grid-row: 1; } .dia .redondo { grid-row: 1; } .dia li > div { grid-column: 2; } .libre { padding-left: 38px; } .llevar { columns: 1; } .pase { gap: 14px; } .pase b { font-size: 23px; }
+  .burbuja { margin-left: 0; } .recado .acciones { padding-left: 0; } .barra-viajero { padding: 12px 16px; } .dia li { grid-template-columns: 26px minmax(0, 1fr); gap: 4px 12px; } .dia time { grid-column: 2; grid-row: 1; } .dia .redondo { grid-row: 1; } .dia li > div { grid-column: 2; } .libre { padding-left: 38px; } .llevar { columns: 1; } .pase { gap: 14px; } .pase b { font-size: 23px; }
   .partes li { grid-template-columns: 26px minmax(0, 1fr); gap: 2px 12px; } .partes time { grid-column: 2; grid-row: 1; } .partes .redondo { grid-row: 1; } .partes li > div { grid-column: 2; }
   .barras .col { width: 16px; } .provs { grid-template-columns: minmax(0, 1fr); }
 }

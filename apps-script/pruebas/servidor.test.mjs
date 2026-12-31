@@ -43,7 +43,7 @@ test("la primera visita de la cuenta dueña crea una sola hoja; un extraño no p
   s.bien("inicio");
   assert.equal(Object.keys(s.g.estado.libros).length, 1);
   assert.equal(r.datos.perfiles[0].rol, "duena");
-  assert.equal(Object.keys(r.datos).length, 13);
+  assert.equal(Object.keys(r.datos).length, 14);
   assert.match(s.doGet().html, /<!DOCTYPE html>[\s\S]*<\/html>/);
 });
 
@@ -337,4 +337,16 @@ test("finanzas: precio, costo y comisión por reserva; el total del viaje los si
   s.bien("editarReserva", { ...res(1), estado: "confirmada" }); assert.equal(total(), 346912.5);
   s.bien("crearReserva", { expediente_id: exp, tipo: "tour", descripcion: "Extra", costo: 10, precio: "25" }); assert.equal(total(), 346937.5);
   s.bien("crearReserva", { expediente_id: exp, tipo: "tour", descripcion: "Sin precio", costo: 10 }); assert.equal(total(), 346937.5);
+});
+
+test("recordatorios: se anotan, se regresan y no aceptan datos raros", () => {
+  const s = sistema(), { exp, cliente } = conViaje(s), clave = "cobro:" + exp;
+  s.bien("anotarRecordatorio", { clave, tipo: "cobro", cliente_id: cliente, estado: "enviado" });
+  const l = s.datos().recordatorios;
+  assert.deepEqual([l.length, l[0].clave, l[0].estado], [1, clave, "enviado"]);
+  s.mal("anotarRecordatorio", { clave: "otra", tipo: "cobro", cliente_id: cliente, estado: "enviado" }, /no válido/);
+  s.mal("anotarRecordatorio", { clave, tipo: "x", cliente_id: cliente, estado: "enviado" }, /tipo/);
+  s.mal("anotarRecordatorio", { clave, tipo: "cobro", cliente_id: "nadie", estado: "enviado" }, /cliente/);
+  s.bien("quitarRecordatorio", { id: l[0].id });
+  assert.equal(s.datos().recordatorios.length, 0);
 });

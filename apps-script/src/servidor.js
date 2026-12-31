@@ -15,7 +15,7 @@ var VUELTAS_CLAVE_ = 400;
 // Tipos de columna: t = texto (también fechas AAAA-MM-DD), n = número, b = sí/no
 var COMUN_ = { creado_en: 't', actualizado_en: 't' };
 // Al agregar columnas a TABLAS_ hay que subir este número: las hojas ya creadas las reciben en la siguiente visita.
-var ESQUEMA_ = '4';
+var ESQUEMA_ = '5';
 var TABLAS_ = {
   agencia: { id: 't', nombre: 't', telefono: 't', correo: 't', logo: 't', logo_solo: 't', color: 't', acento: 't' },
   perfiles: { id: 't', nombre: 't', correo: 't', rol: 't', activo: 'b' },
@@ -28,6 +28,7 @@ var TABLAS_ = {
   expediente_pasajeros: { id: 't', expediente_id: 't', pasajero_id: 't', enlace: 't' },
   itinerario: { id: 't', expediente_id: 't', reserva_id: 't', pasajero_id: 't', tipo: 't', titulo: 't', numero: 't', fecha: 't', hora: 't', fecha_fin: 't', hora_fin: 't', desde: 't', hasta: 't', direccion: 't', telefono: 't', indicaciones: 't' },
   reservas: { id: 't', expediente_id: 't', tipo: 't', descripcion: 't', proveedor_id: 't', localizador: 't', estado: 't', costo: 'n', fecha_servicio: 't', fecha_limite_pago: 't', precio: 'n', comision: 'n', comision_fecha: 't' },
+  recordatorios: { id: 't', clave: 't', tipo: 't', cliente_id: 't', estado: 't', hecho_por: 't' },
   pagos_cliente: { id: 't', expediente_id: 't', monto: 'n', fecha: 't', metodo: 't', referencia: 't', registrado_por: 't' },
   pagos_proveedor: { id: 't', reserva_id: 't', monto: 'n', fecha: 't', metodo: 't', referencia: 't', registrado_por: 't' }
 };
@@ -41,7 +42,9 @@ var OPCIONES_ = {
   estado_expediente: ['confirmado', 'en_viaje', 'terminado', 'cancelado'],
   estado_reserva: ['pendiente', 'confirmada', 'cancelada'],
   metodo_pago: ['efectivo', 'transferencia', 'tarjeta', 'otro'],
-  rol: ['duena', 'asesor']
+  rol: ['duena', 'asesor'],
+  tipo_recordatorio: ['cobro', 'cotizacion', 'viaje', 'pasaporte', 'regreso', 'cumple'],
+  estado_recordatorio: ['enviado', 'omitido']
 };
 
 // ===== Entradas públicas =====
@@ -725,6 +728,14 @@ var ACCIONES_ = {
     editar_('expediente_pasajeros', d.id, { enlace: d.activo ? Utilities.getUuid().replace(/-/g, '') : null });
   } },
 
+  /** Queda anotado para no sugerir dos veces lo mismo. El mensaje lo envía la persona desde su WhatsApp. */
+  anotarRecordatorio: { hacer: function (d) {
+    var tipo = opcion_(d, 'tipo', 'tipo_recordatorio'), clave = texto_(d, 'clave', 'el recordatorio', true, 120);
+    if (clave.indexOf(tipo + ':') !== 0) falla_('Recordatorio no válido.');
+    insertar_('recordatorios', [{ clave: clave, tipo: tipo, cliente_id: buscar_('clientes', d.cliente_id, 'el cliente').id, estado: opcion_(d, 'estado', 'estado_recordatorio'), hecho_por: CTX_.perfil.id }]);
+  } },
+  quitarRecordatorio: { hacer: function (d) { buscar_('recordatorios', d.id, 'el recordatorio'); borrar_('recordatorios', [d.id]); } },
+
   crearPagoCliente: { hacer: function (d) {
     var p = datosPago_(d);
     p.expediente_id = buscar_('expedientes', d.expediente_id, 'el expediente').id;
@@ -799,6 +810,7 @@ var ACCIONES_ = {
     };
     var pasos = [
       quitar('clientes', function (x) { return esEj(x.id); }, clientes),
+      quitar('recordatorios', function (x) { return clientes[x.cliente_id]; }),
       quitar('pasajeros', function (x) { return clientes[x.cliente_id]; }, pasajeros),
       quitar('cotizaciones', function (x) { return clientes[x.cliente_id]; }, cotizaciones),
       quitar('cotizacion_servicios', function (x) { return cotizaciones[x.cotizacion_id]; }),

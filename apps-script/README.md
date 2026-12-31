@@ -24,6 +24,7 @@ Para actualizar: pega el código nuevo en el mismo proyecto y usa **Administrar 
 - `src/itinerario.js`: qué recibe cada viajero. Va en el servidor y en la pantalla, así la vista previa y el enlace muestran lo mismo.
 - `src/viajero.js`: la hoja del viajero, el editor del itinerario y los enlaces.
 - `src/finanzas.js`: panel de la dueña. Utilidad = precio de venta − costo del proveedor + comisión que paga el proveedor. El total del viaje sigue a los precios de sus reservas; una reserva cancelada deja de sumar.
+- `src/recordatorios.js`: a quién toca escribirle y el mensaje de cada caso. Abre WhatsApp con el texto; no envía nada por su cuenta. La hoja `recordatorios` guarda lo ya abierto u omitido.
 - `src/marca.js`: Configuración > Personalización. Logo y colores de la agencia; de los dos colores elegidos salen todos los demás, corregidos para que se lean. El logo se achica en el navegador y se guarda en la hoja.
 - Hojas o columnas nuevas: agrégalas en `TABLAS_` y sube `ESQUEMA_`; las hojas ya creadas las reciben solas.
 - `icono/`: el favicon. Google lo pide como dirección pública de una imagen, por eso `FAVICON_` en `servidor.js` apunta al archivo en GitHub; si el repositorio se vuelve privado, hay que ponerlo en otro lugar público.
