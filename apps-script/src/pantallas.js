@@ -155,7 +155,7 @@ function tarjetaViaje(e) {
 }
 
 // ===== Pantallas =====
-var MENU = [['tablero', 'Tablero'], ['clientes', 'Clientes'], ['cotizaciones', 'Cotizaciones'], ['expedientes', 'Expedientes'], ['reservas', 'Reservas'], ['pagos', 'Pagos'], ['proveedores', 'Proveedores']];
+var MENU = [['tablero', 'Tablero'], ['clientes', 'Clientes'], ['cotizaciones', 'Cotizaciones'], ['expedientes', 'Expedientes'], ['reservas', 'Reservas'], ['pagos', 'Pagos'], ['finanzas', 'Finanzas'], ['proveedores', 'Proveedores']];
 var filtros = {};
 
 var PANTALLAS = {
@@ -172,7 +172,7 @@ var PANTALLAS = {
     if (proxima) html += boleto(proxima, 'Próxima salida', ir('expediente/' + proxima.id, 'Abrir expediente ' + esc(proxima.folio), 'boton sec'), 2);
     html += '<div class="cifras">' +
       cifra('Ventas de ' + meses[5].largo, dinero(ventas[5]), cambio == null ? plural(delMes(meses[5].clave).length, 'viaje vendido', 'viajes vendidos') : '<span class="' + (cambio >= 0 ? 'sube' : 'baja') + '" style="display:inline">' + (cambio >= 0 ? '+' : '−') + Math.abs(cambio) + '%</span> contra ' + meses[4].largo, 'expedientes') +
-      cifra('Utilidad de ' + meses[5].largo, dinero(util[5]), ventas[5] ? Math.round(util[5] / ventas[5] * 1000) / 10 + '% de lo vendido' : 'Sin ventas este mes', 'expedientes') +
+      cifra('Utilidad de ' + meses[5].largo, dinero(util[5]), ventas[5] ? Math.round(util[5] / ventas[5] * 1000) / 10 + '% de lo vendido' : 'Sin ventas este mes', YO.rol === 'duena' ? 'finanzas' : 'expedientes') +
       cifra('Por cobrar', dinero(suma(cobrar, function (e) { return e.saldo; })), plural(cobrar.length, 'viaje', 'viajes') + ' con saldo', 'pagos') +
       cifra('Por pagar esta semana', dinero(suma(semana, function (r) { return r.saldo; })), 'de ' + dinero(suma(pagar, function (r) { return r.saldo; })) + ' en total', 'reservas/7') + '</div>';
     html += '<div class="rejilla r32 par separa">' + tarjeta('Por atender', tareas.length ? tareasHtml(tareas.slice(0, 8)) + (tareas.length > 8 ? '<details><summary style="padding-top:10px">Ver ' + (tareas.length - 8) + ' más</summary>' + tareasHtml(tareas.slice(8)) + '</details>' : '') : '<p class="vacio">No hay pagos, cobros ni confirmaciones urgentes.</p>', 'abierta', false, '<small>Primero lo más urgente</small>') +
@@ -329,10 +329,11 @@ var PANTALLAS = {
         td('<input' + a + 'name="fecha_limite_pago" aria-label="Límite de pago" type="date" class="' + (vencida ? 'rojo' : '') + '" value="' + esc(r.fecha_limite_pago) + '">') + td(r.saldo > 0 ? dinero(r.saldo) : '<span class="verde">Pagado</span>', 'num') + td(formaFila(f, 'editarReserva', r)) + '</tr>';
     });
     var html = boleto(e, 'Expediente ' + esc(e.folio) + ' ' + insignia('estado_expediente', e.estado), ir('itinerario/' + id, icono('tour') + 'Itinerario', 'boton sec') + contacto(cl) + (e.cotizacion_id ? ir('cotizacion/' + e.cotizacion_id, 'Ver cotización', 'boton sec') : ''), 1);
-    html += '<div class="cifras">' + cifra('Total de la venta', dinero(e.total), 'Vendió ' + esc(nombreDe('perfiles', e.asesor_id) || 'sin asesor')) + cifra('Pagado por el cliente', dinero(e.pagado), pista(pct(e.pagado, e.total))) + cifra('Debe el cliente', dinero(e.saldo), e.saldo > 0 ? 'de ' + dinero(e.total) : 'Viaje liquidado', '', e.saldo > 0 ? 'ambar' : '') +
+    html += '<div class="cifras">' + cifra('Total de la venta', dinero(e.total), tabla('perfiles').length > 1 ? 'Vendió ' + esc(nombreDe('perfiles', e.asesor_id) || 'sin asesor') : plural(res.length, 'reserva', 'reservas')) + cifra('Pagado por el cliente', dinero(e.pagado), pista(pct(e.pagado, e.total))) + cifra('Debe el cliente', dinero(e.saldo), e.saldo > 0 ? 'de ' + dinero(e.total) : 'Viaje liquidado', '', e.saldo > 0 ? 'ambar' : '') +
       cifra('Utilidad estimada', dinero(e.utilidad), 'Proveedores: ' + dinero(e.pagadoProv) + ' de ' + dinero(e.costo)) + '</div>';
     html += tarjeta('Reservas con proveedores', tablaHtml(['Servicio', 'Proveedor', 'Localizador', 'Estado', '>Costo', 'Fecha', 'Límite de pago', '>Por pagar', ''], filas, 'Sin reservas.', 'editable') + '<div class="cuerpo"><details' + (pendientes()['res-nueva'] ? ' open' : '') + '><summary>Agregar otra reserva</summary>' +
-      forma('res-nueva', 'crearReserva', { expediente_id: id }, 4, selector('Tipo', 'tipo', ETQ.tipo_servicio, 'otro') + campo('Descripción', 'descripcion', '', 'required', 'dos') + selector('Proveedor', 'proveedor_id', provs, '', 'Sin proveedor') + campoDinero('Costo', 'costo', '') + campoFecha('Fecha del servicio', 'fecha_servicio') + campoFecha('Límite de pago', 'fecha_limite_pago') + enviar('Agregar reserva', 'sec')) + '</details></div>', 'separa', true);
+      forma('res-nueva', 'crearReserva', { expediente_id: id }, 4, selector('Tipo', 'tipo', ETQ.tipo_servicio, 'otro') + campo('Descripción', 'descripcion', '', 'required', 'dos') + selector('Proveedor', 'proveedor_id', provs, '', 'Sin proveedor') + campoDinero('Costo', 'costo', '') + campo('Precio al cliente', 'precio', '', 'type="number" step="0.01" min="0" inputmode="decimal"') + campoFecha('Fecha del servicio', 'fecha_servicio') + campoFecha('Límite de pago', 'fecha_limite_pago') + enviar('Agregar reserva', 'sec')) + '</details></div>', 'separa', true);
+    if (duena) html += gananciaViaje(e, res);
     var pc = de('pagos_cliente', 'expediente_id', id).sort(por('fecha')), pp = [];
     res.forEach(function (r) { de('pagos_proveedor', 'reserva_id', r.id).forEach(function (p) { pp.push(Object.assign({ detalle: r.descripcion }, p)); }); });
     var pagables = res.filter(function (r) { return r.estado !== 'cancelada' && r.saldo > 0; }), vivas = res.filter(function (r) { return r.estado !== 'cancelada'; });

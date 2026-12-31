@@ -68,7 +68,7 @@ function datosDeEjemplo_(asesor) {
     });
     var ids = c.servicios.map(function (s, i) {
       var r = id();
-      t.reservas.push({ id: r, expediente_id: e, tipo: s.tipo, descripcion: s.descripcion, proveedor_id: s.proveedor_id, estado: reservas[i][0], localizador: reservas[i][1], fecha_limite_pago: dia(reservas[i][2]), costo: s.cantidad * s.costo_unitario, fecha_servicio: s.fecha, creado_en: momento(creado) });
+      t.reservas.push({ id: r, expediente_id: e, tipo: s.tipo, descripcion: s.descripcion, proveedor_id: s.proveedor_id, estado: reservas[i][0], localizador: reservas[i][1], fecha_limite_pago: dia(reservas[i][2]), costo: s.cantidad * s.costo_unitario, precio: s.cantidad * s.precio_unitario, comision: { hotel: .04, seguro: .1 }[s.tipo] ? Math.round(s.cantidad * s.costo_unitario * { hotel: .04, seguro: .1 }[s.tipo]) : 0, comision_fecha: s.tipo === 'hotel' && estado === 'terminado' ? c.fecha_fin : null, fecha_servicio: s.fecha, creado_en: momento(creado) });
       return r;
     });
     pax[c.cliente_id].forEach(function (p) { t.expediente_pasajeros.push({ id: id(), expediente_id: e, pasajero_id: p, creado_en: momento(creado) }); });

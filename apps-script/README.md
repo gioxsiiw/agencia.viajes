@@ -23,6 +23,7 @@ Para actualizar: pega el código nuevo en el mismo proyecto y usa **Administrar 
 - `src/controles.js`: listas con búsqueda, calendario, montos y cantidades. El campo original sigue en el formulario, invisible, y guarda el valor.
 - `src/itinerario.js`: qué recibe cada viajero. Va en el servidor y en la pantalla, así la vista previa y el enlace muestran lo mismo.
 - `src/viajero.js`: la hoja del viajero, el editor del itinerario y los enlaces.
+- `src/finanzas.js`: panel de la dueña. Utilidad = precio de venta − costo del proveedor + comisión que paga el proveedor. El total del viaje sigue a los precios de sus reservas; una reserva cancelada deja de sumar.
 - `src/marca.js`: Configuración > Personalización. Logo y colores de la agencia; de los dos colores elegidos salen todos los demás, corregidos para que se lean. El logo se achica en el navegador y se guarda en la hoja.
 - Hojas o columnas nuevas: agrégalas en `TABLAS_` y sube `ESQUEMA_`; las hojas ya creadas las reciben solas.
 - `icono/`: el favicon. Google lo pide como dirección pública de una imagen, por eso `FAVICON_` en `servidor.js` apunta al archivo en GitHub; si el repositorio se vuelve privado, hay que ponerlo en otro lugar público.
@@ -38,7 +39,7 @@ Para actualizar: pega el código nuevo en el mismo proyecto y usa **Administrar 
 | Enlace del viajero | `/exec?i=clave`, una clave al azar por viajero y viaje. La página recibe solo ese itinerario: sin precios, notas, pasaportes ni datos de otros pasajeros. No da entrada al sistema. Se apaga o se cambia cuando se quiera, y deja de abrir si el viaje se cancela o 30 días después del regreso. |
 | Contraseñas | Derivadas con sal y una clave secreta, en las propiedades del script, no en la hoja. La sesión dura 6 horas sin uso. |
 | Guardados simultáneos | `LockService`: uno a la vez. Si dos personas editan el mismo registro, la segunda recibe un aviso. |
-| Roles | Solo la dueña registra pagos a proveedores, administra usuarios y edita la agencia. |
+| Roles | Solo la dueña ve Finanzas, cambia precios y comisiones, registra pagos a proveedores, administra usuarios y edita la agencia. |
 | Varias agencias | Una instalación por agencia. No hay plataforma compartida. |
 
 ## Cambios

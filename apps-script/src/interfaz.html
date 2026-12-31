@@ -97,12 +97,13 @@ function verCot(c) {
 }
 function verRes(r) {
   var e = uno('expedientes', r.expediente_id), pagado = suma(de('pagos_proveedor', 'reserva_id', r.id), function (p) { return p.monto; });
-  return Object.assign({}, r, { exp: e, proveedor: nombreDe('proveedores', r.proveedor_id), pagado: pagado, saldo: r2(r.costo - pagado) });
+  return Object.assign({}, r, { exp: e, proveedor: nombreDe('proveedores', r.proveedor_id), pagado: pagado, saldo: r2(r.costo - pagado), utilidad: r2(r.precio - r.costo + r.comision) });
 }
 function verExp(e) {
   var res = de('reservas', 'expediente_id', e.id).map(verRes), pagado = suma(de('pagos_cliente', 'expediente_id', e.id), function (p) { return p.monto; });
   var costo = suma(res.filter(function (r) { return r.estado !== 'cancelada'; }), function (r) { return r.costo; });
-  return Object.assign({}, e, { cliente: nombreDe('clientes', e.cliente_id), pagado: pagado, saldo: r2(e.total - pagado), costo: costo, pagadoProv: suma(res, function (r) { return r.pagado; }), utilidad: r2(e.total - costo) });
+  var comision = suma(res.filter(function (r) { return r.estado !== 'cancelada'; }), function (r) { return r.comision; });
+  return Object.assign({}, e, { cliente: nombreDe('clientes', e.cliente_id), comision: comision, pagado: pagado, saldo: r2(e.total - pagado), costo: costo, pagadoProv: suma(res, function (r) { return r.pagado; }), utilidad: r2(e.total - costo + comision) });
 }
 // Lo que se debe a proveedores: sin reservas ni expedientes cancelados.
 function porPagar() {
@@ -169,6 +170,7 @@ function guardar(accion, datos, formaId) {
 /*[marca.js]*/
 /*[itinerario.js]*/
 /*[viajero.js]*/
+/*[finanzas.js]*/
 
 // ===== Dibujo y navegación =====
 var ruta = 'tablero', sucias = {};
@@ -192,7 +194,7 @@ function dibujar(olvidar) {
   var urgentes = porHacer().filter(function (x) { return x.n === 1; }).length;
   $('#app').innerHTML = '<div class="marco"><header class="cabeza"><div class="marca">' + marcaHtml(agencia) + '</div><div class="busca">' + icono('buscar') + '<input type="search" id="hallar" autocomplete="off" aria-label="Buscar en todo el sistema" placeholder="Buscar cliente, destino, folio o localizador"><div class="hallados" hidden></div></div>' +
     '<div class="yo"><span>' + esc(YO.nombre) + '</span> ' + ir('configuracion', 'Configuración', '', nombre === 'configuracion' ? 'aria-current="page"' : '') + (token ? ' <button type="button" class="liga" data-salir>Salir</button>' : '') + '</div><nav class="menu" aria-label="Secciones">' +
-    MENU.map(function (m) { return '<a href="#' + m[0] + '" data-ir="' + m[0] + '"' + (activo === m[0] ? ' aria-current="page"' : '') + '>' + m[1] + (m[0] === 'tablero' && urgentes ? '<em title="Asuntos urgentes">' + urgentes + '</em>' : '') + '</a>'; }).join('') + '</nav><div class="atajos">' + ir('cliente-nuevo', 'Nuevo cliente') + ir('cotizacion-nueva', icono('mas') + 'Cotizar', 'boton') + '</div></header><div>' +
+    MENU.filter(function (m) { return m[0] !== 'finanzas' || YO.rol === 'duena'; }).map(function (m) { return '<a href="#' + m[0] + '" data-ir="' + m[0] + '"' + (activo === m[0] ? ' aria-current="page"' : '') + '>' + m[1] + (m[0] === 'tablero' && urgentes ? '<em title="Asuntos urgentes">' + urgentes + '</em>' : '') + '</a>'; }).join('') + '</nav><div class="atajos">' + ir('cliente-nuevo', 'Nuevo cliente') + ir('cotizacion-nueva', icono('mas') + 'Cotizar', 'boton') + '</div></header><div>' +
     (INFO.ejemplo && !window.DEMOSTRACION ? '<div class="aviso no-imprimir">Estás viendo datos de ejemplo.' + (YO.rol === 'duena' ? ' Puedes quitarlos en ' + ir('configuracion', 'Configuración') + '.' : '') + '</div>' : '') + '<main class="contenido">' + PANTALLAS[nombre](partes[1]) + '</main></div></div>';
   var menu = $('.menu'), aqui = $('[aria-current=page]', menu);
   menu.scrollLeft = corrido;
@@ -289,7 +291,7 @@ document.addEventListener('click', function (ev) {
   } else if (t.hasAttribute('data-cerrar')) {
     cerrarVentana();
   } else if (t.dataset.desde) {
-    filtros.pagos = { desde: t.dataset.desde, hasta: t.dataset.hasta }; dibujar();
+    filtros[t.dataset.rango || 'pagos'] = { desde: t.dataset.desde, hasta: t.dataset.hasta }; dibujar();
   } else if (t.dataset.filtro) {
     filtros[t.dataset.filtro] = t.dataset.valor; dibujar();
   } else if (t.hasAttribute('data-imprimir')) {
@@ -327,7 +329,7 @@ document.addEventListener('input', function (ev) {
 document.addEventListener('change', function (ev) {
   var c = ev.target;
   if (c.dataset.periodo && c.value) {
-    var pp = filtros.pagos; pp[c.dataset.periodo] = c.value;
+    var pp = filtros[c.dataset.rango || 'pagos']; pp[c.dataset.periodo] = c.value;
     if (pp.desde > pp.hasta) pp.hasta = pp.desde;
     dibujar();
   }

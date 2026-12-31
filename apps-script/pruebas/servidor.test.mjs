@@ -149,7 +149,7 @@ test("asesor: entra con contraseña y no puede hacer lo que es de la dueña", ()
   s.bien("crearCliente", { nombre: "Cliente de Diego" });
   const reserva = r.datos.reservas[0].id;
   s.mal("crearPagoProveedor", { reserva_id: reserva, monto: 5 }, /Solo la dueña/);
-  for (const a of ["quitarPagoProveedor", "editarAgencia", "crearUsuario", "editarUsuario", "claveNueva", "cargarEjemplo", "borrarEjemplo"]) s.mal(a, {}, /Solo la dueña/);
+  for (const a of ["quitarPagoProveedor", "editarGanancia", "editarAgencia", "crearUsuario", "editarUsuario", "claveNueva", "cargarEjemplo", "borrarEjemplo"]) s.mal(a, {}, /Solo la dueña/);
   assert.equal(s.bien("cambiarMiClave", { clave: "nueva-clave-1", repetir: "nueva-clave-1" }).resultado.volver_a_entrar, true);
   s.mal("inicio", {}, /correo y contraseña/);
   s.token = s.bien("entrar", { correo: "diego@example.com", clave: "nueva-clave-1" }).token;
@@ -322,4 +322,19 @@ test("el enlace deja de abrir 30 días después del regreso", () => {
   const hace = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
   h.filas[1][col] = hace(28); assert.ok(abrir(s, i).d.viajero);
   h.filas[1][col] = hace(32); assert.equal(abrir(s, i).d.cerrado, true);
+});
+
+test("finanzas: precio, costo y comisión por reserva; el total del viaje los sigue", () => {
+  const s = sistema(), { exp } = conViaje(s);
+  const d = s.datos(), total = () => s.datos().expedientes[0].total, res = (i) => s.datos().reservas[i];
+  assert.deepEqual([d.reservas[0].precio, d.reservas[0].costo, d.reservas[0].comision, total()], [123456, 98765, 0, 370368]);
+  s.bien("editarGanancia", { id: res(0).id, v: res(0).actualizado_en, precio: "100,000.50", costo: "90000", comision: "1500", comision_fecha: "2027-03-10" });
+  assert.deepEqual([res(0).precio, res(0).comision, res(0).comision_fecha, total()], [100000.5, 1500, "2027-03-10", 346912.5]);
+  s.mal("editarGanancia", { id: res(0).id, precio: 1, costo: 1, comision: 0, comision_fecha: "2027-03-10" }, /comisión/);
+  s.mal("editarGanancia", { id: res(0).id, precio: -1, costo: 1, comision: 0 }, /precio/);
+  s.bien("editarReserva", { ...res(1), estado: "cancelada" }); assert.equal(total(), 223456.5);
+  s.bien("editarReserva", { ...res(1), estado: "cancelada" }); assert.equal(total(), 223456.5, "cancelar dos veces no descuenta dos");
+  s.bien("editarReserva", { ...res(1), estado: "confirmada" }); assert.equal(total(), 346912.5);
+  s.bien("crearReserva", { expediente_id: exp, tipo: "tour", descripcion: "Extra", costo: 10, precio: "25" }); assert.equal(total(), 346937.5);
+  s.bien("crearReserva", { expediente_id: exp, tipo: "tour", descripcion: "Sin precio", costo: 10 }); assert.equal(total(), 346937.5);
 });

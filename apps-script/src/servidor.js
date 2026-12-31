@@ -15,7 +15,7 @@ var VUELTAS_CLAVE_ = 400;
 // Tipos de columna: t = texto (también fechas AAAA-MM-DD), n = número, b = sí/no
 var COMUN_ = { creado_en: 't', actualizado_en: 't' };
 // Al agregar columnas a TABLAS_ hay que subir este número: las hojas ya creadas las reciben en la siguiente visita.
-var ESQUEMA_ = '3';
+var ESQUEMA_ = '4';
 var TABLAS_ = {
   agencia: { id: 't', nombre: 't', telefono: 't', correo: 't', logo: 't', logo_solo: 't', color: 't', acento: 't' },
   perfiles: { id: 't', nombre: 't', correo: 't', rol: 't', activo: 'b' },
@@ -27,7 +27,7 @@ var TABLAS_ = {
   expedientes: { id: 't', folio: 't', cotizacion_id: 't', cliente_id: 't', asesor_id: 't', destino: 't', fecha_inicio: 't', fecha_fin: 't', estado: 't', total: 'n', notas: 't', documentos: 't', recomendaciones: 't' },
   expediente_pasajeros: { id: 't', expediente_id: 't', pasajero_id: 't', enlace: 't' },
   itinerario: { id: 't', expediente_id: 't', reserva_id: 't', pasajero_id: 't', tipo: 't', titulo: 't', numero: 't', fecha: 't', hora: 't', fecha_fin: 't', hora_fin: 't', desde: 't', hasta: 't', direccion: 't', telefono: 't', indicaciones: 't' },
-  reservas: { id: 't', expediente_id: 't', tipo: 't', descripcion: 't', proveedor_id: 't', localizador: 't', estado: 't', costo: 'n', fecha_servicio: 't', fecha_limite_pago: 't' },
+  reservas: { id: 't', expediente_id: 't', tipo: 't', descripcion: 't', proveedor_id: 't', localizador: 't', estado: 't', costo: 'n', fecha_servicio: 't', fecha_limite_pago: 't', precio: 'n', comision: 'n', comision_fecha: 't' },
   pagos_cliente: { id: 't', expediente_id: 't', monto: 'n', fecha: 't', metodo: 't', referencia: 't', registrado_por: 't' },
   pagos_proveedor: { id: 't', reserva_id: 't', monto: 'n', fecha: 't', metodo: 't', referencia: 't', registrado_por: 't' }
 };
@@ -653,7 +653,7 @@ var ACCIONES_ = {
     var id = Utilities.getUuid();
     // El expediente se escribe después de sus partes: si algo se corta, se puede volver a aceptar sin dejarlo a medias.
     insertar_('reservas', servicios.map(function (s) {
-      return { expediente_id: id, tipo: s.tipo, descripcion: s.descripcion, proveedor_id: s.proveedor_id, estado: 'pendiente', costo: redondear_(s.cantidad * s.costo_unitario), fecha_servicio: s.fecha };
+      return { expediente_id: id, tipo: s.tipo, descripcion: s.descripcion, proveedor_id: s.proveedor_id, estado: 'pendiente', costo: redondear_(s.cantidad * s.costo_unitario), precio: redondear_(s.cantidad * s.precio_unitario), fecha_servicio: s.fecha };
     }));
     insertar_('expediente_pasajeros', donde_('pasajeros', 'cliente_id', c.cliente_id).map(function (p) { return { expediente_id: id, pasajero_id: p.id }; }));
     insertar_('expedientes', [{
@@ -678,16 +678,27 @@ var ACCIONES_ = {
   } },
   crearReserva: { hacer: function (d) {
     var e = buscar_('expedientes', d.expediente_id, 'el expediente');
+    var precio = d.precio ? numero_(d, 'precio', 'el precio', 0) : 0;
     insertar_('reservas', [{
-      expediente_id: e.id, tipo: opcion_(d, 'tipo', 'tipo_servicio', 'otro'), descripcion: texto_(d, 'descripcion', 'la descripción', true), proveedor_id: proveedor_(d),
+      precio: precio, expediente_id: e.id, tipo: opcion_(d, 'tipo', 'tipo_servicio', 'otro'), descripcion: texto_(d, 'descripcion', 'la descripción', true), proveedor_id: proveedor_(d),
       estado: 'pendiente', costo: numero_(d, 'costo', 'el costo', 0), fecha_servicio: fecha_(d, 'fecha_servicio', 'fecha del servicio'), fecha_limite_pago: fecha_(d, 'fecha_limite_pago', 'límite de pago')
     }]);
+    sumarAlTotal_(e.id, precio);
   } },
   editarReserva: { hacer: function (d) {
-    editar_('reservas', d.id, {
+    var antes = cobrable_(buscar_('reservas', d.id, 'la reserva'));
+    var r = editar_('reservas', d.id, {
       proveedor_id: proveedor_(d), localizador: texto_(d, 'localizador', 'el localizador', false, 60), estado: opcion_(d, 'estado', 'estado_reserva'),
       costo: numero_(d, 'costo', 'el costo', 0), fecha_servicio: fecha_(d, 'fecha_servicio', 'fecha del servicio'), fecha_limite_pago: fecha_(d, 'fecha_limite_pago', 'límite de pago')
     }, d.v);
+    // Una reserva cancelada deja de cobrarse; si vuelve, se cobra otra vez.
+    sumarAlTotal_(r.expediente_id, cobrable_(r) - antes);
+  } },
+  editarGanancia: { duena: SOLO_DUENA_, hacer: function (d) {
+    var antes = cobrable_(buscar_('reservas', d.id, 'la reserva')), comision = numero_(d, 'comision', 'la comisión', 0), recibida = fecha_(d, 'comision_fecha', 'fecha de la comisión');
+    if (recibida && !comision) falla_('Escribe cuánto te pagó de comisión, o quita la fecha.');
+    var r = editar_('reservas', d.id, { precio: numero_(d, 'precio', 'el precio', 0), costo: numero_(d, 'costo', 'el costo', 0), comision: comision, comision_fecha: recibida }, d.v);
+    sumarAlTotal_(r.expediente_id, cobrable_(r) - antes);
   } },
 
   armarItinerario: { hacer: function (d) {
@@ -806,6 +817,12 @@ var ACCIONES_ = {
     return { recargar: true };
   } }
 };
+
+function cobrable_(r) { return r.estado === 'cancelada' ? 0 : r.precio; }
+/** El total del viaje sigue a los precios de sus reservas. */
+function sumarAlTotal_(id, cuanto) {
+  if (redondear_(cuanto)) editar_('expedientes', id, { total: Math.max(0, redondear_(buscar_('expedientes', id, 'el expediente').total + cuanto)) });
+}
 
 function datosProveedor_(d) {
   return { nombre: texto_(d, 'nombre', 'el nombre', true), tipo: opcion_(d, 'tipo', 'tipo_proveedor', 'otro'), contacto: texto_(d, 'contacto', 'el contacto'), telefono: texto_(d, 'telefono', 'el teléfono'), correo: correo_(d) };

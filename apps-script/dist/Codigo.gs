@@ -16,7 +16,7 @@ var VUELTAS_CLAVE_ = 400;
 // Tipos de columna: t = texto (también fechas AAAA-MM-DD), n = número, b = sí/no
 var COMUN_ = { creado_en: 't', actualizado_en: 't' };
 // Al agregar columnas a TABLAS_ hay que subir este número: las hojas ya creadas las reciben en la siguiente visita.
-var ESQUEMA_ = '3';
+var ESQUEMA_ = '4';
 var TABLAS_ = {
   agencia: { id: 't', nombre: 't', telefono: 't', correo: 't', logo: 't', logo_solo: 't', color: 't', acento: 't' },
   perfiles: { id: 't', nombre: 't', correo: 't', rol: 't', activo: 'b' },
@@ -28,7 +28,7 @@ var TABLAS_ = {
   expedientes: { id: 't', folio: 't', cotizacion_id: 't', cliente_id: 't', asesor_id: 't', destino: 't', fecha_inicio: 't', fecha_fin: 't', estado: 't', total: 'n', notas: 't', documentos: 't', recomendaciones: 't' },
   expediente_pasajeros: { id: 't', expediente_id: 't', pasajero_id: 't', enlace: 't' },
   itinerario: { id: 't', expediente_id: 't', reserva_id: 't', pasajero_id: 't', tipo: 't', titulo: 't', numero: 't', fecha: 't', hora: 't', fecha_fin: 't', hora_fin: 't', desde: 't', hasta: 't', direccion: 't', telefono: 't', indicaciones: 't' },
-  reservas: { id: 't', expediente_id: 't', tipo: 't', descripcion: 't', proveedor_id: 't', localizador: 't', estado: 't', costo: 'n', fecha_servicio: 't', fecha_limite_pago: 't' },
+  reservas: { id: 't', expediente_id: 't', tipo: 't', descripcion: 't', proveedor_id: 't', localizador: 't', estado: 't', costo: 'n', fecha_servicio: 't', fecha_limite_pago: 't', precio: 'n', comision: 'n', comision_fecha: 't' },
   pagos_cliente: { id: 't', expediente_id: 't', monto: 'n', fecha: 't', metodo: 't', referencia: 't', registrado_por: 't' },
   pagos_proveedor: { id: 't', reserva_id: 't', monto: 'n', fecha: 't', metodo: 't', referencia: 't', registrado_por: 't' }
 };
@@ -654,7 +654,7 @@ var ACCIONES_ = {
     var id = Utilities.getUuid();
     // El expediente se escribe después de sus partes: si algo se corta, se puede volver a aceptar sin dejarlo a medias.
     insertar_('reservas', servicios.map(function (s) {
-      return { expediente_id: id, tipo: s.tipo, descripcion: s.descripcion, proveedor_id: s.proveedor_id, estado: 'pendiente', costo: redondear_(s.cantidad * s.costo_unitario), fecha_servicio: s.fecha };
+      return { expediente_id: id, tipo: s.tipo, descripcion: s.descripcion, proveedor_id: s.proveedor_id, estado: 'pendiente', costo: redondear_(s.cantidad * s.costo_unitario), precio: redondear_(s.cantidad * s.precio_unitario), fecha_servicio: s.fecha };
     }));
     insertar_('expediente_pasajeros', donde_('pasajeros', 'cliente_id', c.cliente_id).map(function (p) { return { expediente_id: id, pasajero_id: p.id }; }));
     insertar_('expedientes', [{
@@ -679,16 +679,27 @@ var ACCIONES_ = {
   } },
   crearReserva: { hacer: function (d) {
     var e = buscar_('expedientes', d.expediente_id, 'el expediente');
+    var precio = d.precio ? numero_(d, 'precio', 'el precio', 0) : 0;
     insertar_('reservas', [{
-      expediente_id: e.id, tipo: opcion_(d, 'tipo', 'tipo_servicio', 'otro'), descripcion: texto_(d, 'descripcion', 'la descripción', true), proveedor_id: proveedor_(d),
+      precio: precio, expediente_id: e.id, tipo: opcion_(d, 'tipo', 'tipo_servicio', 'otro'), descripcion: texto_(d, 'descripcion', 'la descripción', true), proveedor_id: proveedor_(d),
       estado: 'pendiente', costo: numero_(d, 'costo', 'el costo', 0), fecha_servicio: fecha_(d, 'fecha_servicio', 'fecha del servicio'), fecha_limite_pago: fecha_(d, 'fecha_limite_pago', 'límite de pago')
     }]);
+    sumarAlTotal_(e.id, precio);
   } },
   editarReserva: { hacer: function (d) {
-    editar_('reservas', d.id, {
+    var antes = cobrable_(buscar_('reservas', d.id, 'la reserva'));
+    var r = editar_('reservas', d.id, {
       proveedor_id: proveedor_(d), localizador: texto_(d, 'localizador', 'el localizador', false, 60), estado: opcion_(d, 'estado', 'estado_reserva'),
       costo: numero_(d, 'costo', 'el costo', 0), fecha_servicio: fecha_(d, 'fecha_servicio', 'fecha del servicio'), fecha_limite_pago: fecha_(d, 'fecha_limite_pago', 'límite de pago')
     }, d.v);
+    // Una reserva cancelada deja de cobrarse; si vuelve, se cobra otra vez.
+    sumarAlTotal_(r.expediente_id, cobrable_(r) - antes);
+  } },
+  editarGanancia: { duena: SOLO_DUENA_, hacer: function (d) {
+    var antes = cobrable_(buscar_('reservas', d.id, 'la reserva')), comision = numero_(d, 'comision', 'la comisión', 0), recibida = fecha_(d, 'comision_fecha', 'fecha de la comisión');
+    if (recibida && !comision) falla_('Escribe cuánto te pagó de comisión, o quita la fecha.');
+    var r = editar_('reservas', d.id, { precio: numero_(d, 'precio', 'el precio', 0), costo: numero_(d, 'costo', 'el costo', 0), comision: comision, comision_fecha: recibida }, d.v);
+    sumarAlTotal_(r.expediente_id, cobrable_(r) - antes);
   } },
 
   armarItinerario: { hacer: function (d) {
@@ -808,6 +819,12 @@ var ACCIONES_ = {
   } }
 };
 
+function cobrable_(r) { return r.estado === 'cancelada' ? 0 : r.precio; }
+/** El total del viaje sigue a los precios de sus reservas. */
+function sumarAlTotal_(id, cuanto) {
+  if (redondear_(cuanto)) editar_('expedientes', id, { total: Math.max(0, redondear_(buscar_('expedientes', id, 'el expediente').total + cuanto)) });
+}
+
 function datosProveedor_(d) {
   return { nombre: texto_(d, 'nombre', 'el nombre', true), tipo: opcion_(d, 'tipo', 'tipo_proveedor', 'otro'), contacto: texto_(d, 'contacto', 'el contacto'), telefono: texto_(d, 'telefono', 'el teléfono'), correo: correo_(d) };
 }
@@ -914,7 +931,7 @@ function datosDeEjemplo_(asesor) {
     });
     var ids = c.servicios.map(function (s, i) {
       var r = id();
-      t.reservas.push({ id: r, expediente_id: e, tipo: s.tipo, descripcion: s.descripcion, proveedor_id: s.proveedor_id, estado: reservas[i][0], localizador: reservas[i][1], fecha_limite_pago: dia(reservas[i][2]), costo: s.cantidad * s.costo_unitario, fecha_servicio: s.fecha, creado_en: momento(creado) });
+      t.reservas.push({ id: r, expediente_id: e, tipo: s.tipo, descripcion: s.descripcion, proveedor_id: s.proveedor_id, estado: reservas[i][0], localizador: reservas[i][1], fecha_limite_pago: dia(reservas[i][2]), costo: s.cantidad * s.costo_unitario, precio: s.cantidad * s.precio_unitario, comision: { hotel: .04, seguro: .1 }[s.tipo] ? Math.round(s.cantidad * s.costo_unitario * { hotel: .04, seguro: .1 }[s.tipo]) : 0, comision_fecha: s.tipo === 'hotel' && estado === 'terminado' ? c.fecha_fin : null, fecha_servicio: s.fecha, creado_en: momento(creado) });
       return r;
     });
     pax[c.cliente_id].forEach(function (p) { t.expediente_pasajeros.push({ id: id(), expediente_id: e, pasajero_id: p, creado_en: momento(creado) }); });
@@ -1479,6 +1496,10 @@ var INTERFAZ_ = [
   ".partes li { display: grid; grid-template-columns: 58px 26px minmax(0, 1fr) auto; gap: 12px; padding: 11px 0; border-top: 1px solid var(--linea); align-items: start; overflow-wrap: anywhere; } .partes time { font-weight: 600; } .partes time .menor { font-weight: 400; } .partes .acciones { flex-wrap: nowrap; gap: 6px; }",
   ".sugeridos { display: flex; flex-wrap: wrap; gap: 8px; } .sugeridos button { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--borde); background: #fff; border-radius: 5px; padding: 5px 10px; cursor: pointer; font-size: 14px; } .sugeridos button:hover { border-color: var(--berenjena); } .sugeridos svg { width: 14px; height: 14px; }",
   ".enlace { padding: 8px 0 16px; } .enlace input.suelto { display: block; width: 100%; height: 40px; text-overflow: ellipsis; font-size: 14px; color: var(--gris); margin-bottom: 10px; }",
+  "/* Finanzas */",
+  ".grande { font: 800 25px/1.1 var(--titulo); } .revisar-fin { background: var(--ambarf); justify-content: flex-start; flex-wrap: nowrap; margin-bottom: 26px; } .revisar-fin svg { flex: none; color: var(--ambar); }",
+  ".arriba-suelta { margin-top: 26px; } .tabla td .quien > .ico + div, .tabla td .quien > .redondo + div { min-width: 130px; } .nota-fin { margin-top: 26px; max-width: 80ch; }",
+  "",
   "@media (max-width: 1120px) {",
   "  .r2, .r32 { grid-template-columns: minmax(0, 1fr); } .columnas { grid-template-columns: repeat(4, 240px); overflow-x: auto; }",
   "  .menu { grid-column: 1 / -1; overflow-x: auto; margin-left: 0; } .cabeza { position: static; } .cabeza { grid-template-columns: minmax(0, 1fr) auto; } .yo { grid-row: 1; grid-column: 2; } .busca { grid-row: 2; grid-column: 1; justify-self: start; } .atajos { grid-row: 2; grid-column: 2; padding: 0; } .menu { grid-row: 3; }",
@@ -1613,12 +1634,13 @@ var INTERFAZ_ = [
   "}",
   "function verRes(r) {",
   "  var e = uno('expedientes', r.expediente_id), pagado = suma(de('pagos_proveedor', 'reserva_id', r.id), function (p) { return p.monto; });",
-  "  return Object.assign({}, r, { exp: e, proveedor: nombreDe('proveedores', r.proveedor_id), pagado: pagado, saldo: r2(r.costo - pagado) });",
+  "  return Object.assign({}, r, { exp: e, proveedor: nombreDe('proveedores', r.proveedor_id), pagado: pagado, saldo: r2(r.costo - pagado), utilidad: r2(r.precio - r.costo + r.comision) });",
   "}",
   "function verExp(e) {",
   "  var res = de('reservas', 'expediente_id', e.id).map(verRes), pagado = suma(de('pagos_cliente', 'expediente_id', e.id), function (p) { return p.monto; });",
   "  var costo = suma(res.filter(function (r) { return r.estado !== 'cancelada'; }), function (r) { return r.costo; });",
-  "  return Object.assign({}, e, { cliente: nombreDe('clientes', e.cliente_id), pagado: pagado, saldo: r2(e.total - pagado), costo: costo, pagadoProv: suma(res, function (r) { return r.pagado; }), utilidad: r2(e.total - costo) });",
+  "  var comision = suma(res.filter(function (r) { return r.estado !== 'cancelada'; }), function (r) { return r.comision; });",
+  "  return Object.assign({}, e, { cliente: nombreDe('clientes', e.cliente_id), comision: comision, pagado: pagado, saldo: r2(e.total - pagado), costo: costo, pagadoProv: suma(res, function (r) { return r.pagado; }), utilidad: r2(e.total - costo + comision) });",
   "}",
   "// Lo que se debe a proveedores: sin reservas ni expedientes cancelados.",
   "function porPagar() {",
@@ -1890,7 +1912,7 @@ var INTERFAZ_ = [
   "}",
   "",
   "// ===== Pantallas =====",
-  "var MENU = [['tablero', 'Tablero'], ['clientes', 'Clientes'], ['cotizaciones', 'Cotizaciones'], ['expedientes', 'Expedientes'], ['reservas', 'Reservas'], ['pagos', 'Pagos'], ['proveedores', 'Proveedores']];",
+  "var MENU = [['tablero', 'Tablero'], ['clientes', 'Clientes'], ['cotizaciones', 'Cotizaciones'], ['expedientes', 'Expedientes'], ['reservas', 'Reservas'], ['pagos', 'Pagos'], ['finanzas', 'Finanzas'], ['proveedores', 'Proveedores']];",
   "var filtros = {};",
   "",
   "var PANTALLAS = {",
@@ -1907,7 +1929,7 @@ var INTERFAZ_ = [
   "    if (proxima) html += boleto(proxima, 'Próxima salida', ir('expediente/' + proxima.id, 'Abrir expediente ' + esc(proxima.folio), 'boton sec'), 2);",
   "    html += '<div class=\"cifras\">' +",
   "      cifra('Ventas de ' + meses[5].largo, dinero(ventas[5]), cambio == null ? plural(delMes(meses[5].clave).length, 'viaje vendido', 'viajes vendidos') : '<span class=\"' + (cambio >= 0 ? 'sube' : 'baja') + '\" style=\"display:inline\">' + (cambio >= 0 ? '+' : '−') + Math.abs(cambio) + '%</span> contra ' + meses[4].largo, 'expedientes') +",
-  "      cifra('Utilidad de ' + meses[5].largo, dinero(util[5]), ventas[5] ? Math.round(util[5] / ventas[5] * 1000) / 10 + '% de lo vendido' : 'Sin ventas este mes', 'expedientes') +",
+  "      cifra('Utilidad de ' + meses[5].largo, dinero(util[5]), ventas[5] ? Math.round(util[5] / ventas[5] * 1000) / 10 + '% de lo vendido' : 'Sin ventas este mes', YO.rol === 'duena' ? 'finanzas' : 'expedientes') +",
   "      cifra('Por cobrar', dinero(suma(cobrar, function (e) { return e.saldo; })), plural(cobrar.length, 'viaje', 'viajes') + ' con saldo', 'pagos') +",
   "      cifra('Por pagar esta semana', dinero(suma(semana, function (r) { return r.saldo; })), 'de ' + dinero(suma(pagar, function (r) { return r.saldo; })) + ' en total', 'reservas/7') + '</div>';",
   "    html += '<div class=\"rejilla r32 par separa\">' + tarjeta('Por atender', tareas.length ? tareasHtml(tareas.slice(0, 8)) + (tareas.length > 8 ? '<details><summary style=\"padding-top:10px\">Ver ' + (tareas.length - 8) + ' más</summary>' + tareasHtml(tareas.slice(8)) + '</details>' : '') : '<p class=\"vacio\">No hay pagos, cobros ni confirmaciones urgentes.</p>', 'abierta', false, '<small>Primero lo más urgente</small>') +",
@@ -2064,10 +2086,11 @@ var INTERFAZ_ = [
   "        td('<input' + a + 'name=\"fecha_limite_pago\" aria-label=\"Límite de pago\" type=\"date\" class=\"' + (vencida ? 'rojo' : '') + '\" value=\"' + esc(r.fecha_limite_pago) + '\">') + td(r.saldo > 0 ? dinero(r.saldo) : '<span class=\"verde\">Pagado</span>', 'num') + td(formaFila(f, 'editarReserva', r)) + '</tr>';",
   "    });",
   "    var html = boleto(e, 'Expediente ' + esc(e.folio) + ' ' + insignia('estado_expediente', e.estado), ir('itinerario/' + id, icono('tour') + 'Itinerario', 'boton sec') + contacto(cl) + (e.cotizacion_id ? ir('cotizacion/' + e.cotizacion_id, 'Ver cotización', 'boton sec') : ''), 1);",
-  "    html += '<div class=\"cifras\">' + cifra('Total de la venta', dinero(e.total), 'Vendió ' + esc(nombreDe('perfiles', e.asesor_id) || 'sin asesor')) + cifra('Pagado por el cliente', dinero(e.pagado), pista(pct(e.pagado, e.total))) + cifra('Debe el cliente', dinero(e.saldo), e.saldo > 0 ? 'de ' + dinero(e.total) : 'Viaje liquidado', '', e.saldo > 0 ? 'ambar' : '') +",
+  "    html += '<div class=\"cifras\">' + cifra('Total de la venta', dinero(e.total), tabla('perfiles').length > 1 ? 'Vendió ' + esc(nombreDe('perfiles', e.asesor_id) || 'sin asesor') : plural(res.length, 'reserva', 'reservas')) + cifra('Pagado por el cliente', dinero(e.pagado), pista(pct(e.pagado, e.total))) + cifra('Debe el cliente', dinero(e.saldo), e.saldo > 0 ? 'de ' + dinero(e.total) : 'Viaje liquidado', '', e.saldo > 0 ? 'ambar' : '') +",
   "      cifra('Utilidad estimada', dinero(e.utilidad), 'Proveedores: ' + dinero(e.pagadoProv) + ' de ' + dinero(e.costo)) + '</div>';",
   "    html += tarjeta('Reservas con proveedores', tablaHtml(['Servicio', 'Proveedor', 'Localizador', 'Estado', '>Costo', 'Fecha', 'Límite de pago', '>Por pagar', ''], filas, 'Sin reservas.', 'editable') + '<div class=\"cuerpo\"><details' + (pendientes()['res-nueva'] ? ' open' : '') + '><summary>Agregar otra reserva</summary>' +",
-  "      forma('res-nueva', 'crearReserva', { expediente_id: id }, 4, selector('Tipo', 'tipo', ETQ.tipo_servicio, 'otro') + campo('Descripción', 'descripcion', '', 'required', 'dos') + selector('Proveedor', 'proveedor_id', provs, '', 'Sin proveedor') + campoDinero('Costo', 'costo', '') + campoFecha('Fecha del servicio', 'fecha_servicio') + campoFecha('Límite de pago', 'fecha_limite_pago') + enviar('Agregar reserva', 'sec')) + '</details></div>', 'separa', true);",
+  "      forma('res-nueva', 'crearReserva', { expediente_id: id }, 4, selector('Tipo', 'tipo', ETQ.tipo_servicio, 'otro') + campo('Descripción', 'descripcion', '', 'required', 'dos') + selector('Proveedor', 'proveedor_id', provs, '', 'Sin proveedor') + campoDinero('Costo', 'costo', '') + campo('Precio al cliente', 'precio', '', 'type=\"number\" step=\"0.01\" min=\"0\" inputmode=\"decimal\"') + campoFecha('Fecha del servicio', 'fecha_servicio') + campoFecha('Límite de pago', 'fecha_limite_pago') + enviar('Agregar reserva', 'sec')) + '</details></div>', 'separa', true);",
+  "    if (duena) html += gananciaViaje(e, res);",
   "    var pc = de('pagos_cliente', 'expediente_id', id).sort(por('fecha')), pp = [];",
   "    res.forEach(function (r) { de('pagos_proveedor', 'reserva_id', r.id).forEach(function (p) { pp.push(Object.assign({ detalle: r.descripcion }, p)); }); });",
   "    var pagables = res.filter(function (r) { return r.estado !== 'cancelada' && r.saldo > 0; }), vivas = res.filter(function (r) { return r.estado !== 'cancelada'; });",
@@ -2814,6 +2837,73 @@ var INTERFAZ_ = [
   "  t.value = t.value.replace(/\\s+$/, '') + (t.value.trim() ? '\\n' : '') + b.dataset.suma;",
   "  t.dispatchEvent(new Event('input', { bubbles: true }));",
   "});",
+  "// ===== Finanzas: cuánto ganó de verdad la agencia (solo la dueña) =====",
+  "/** Comisión que el proveedor ya debe a la agencia y todavía no llega. */",
+  "function comisionesPorCobrar() { return porPagar().filter(function (r) { return r.comision > 0 && !r.comision_fecha; }); }",
+  "function margen(utilidad, venta) { return venta > 0 ? Math.round(utilidad / venta * 1000) / 10 + '%' : 'Sin venta'; }",
+  "function monto(n) { return '<span class=\"' + (n < 0 ? 'rojo' : '') + '\">' + dinero(n) + '</span>'; }",
+  "function totales(viajes) {",
+  "  var s = function (c) { return suma(viajes, function (e) { return e[c]; }); }, r = { venta: s('total'), costo: s('costo'), comision: s('comision'), utilidad: s('utilidad') };",
+  "  r.caja = r2(s('pagado') + suma(viajes, function (e) { return suma(reservasDe(e.id), function (x) { return x.comision_fecha ? x.comision : 0; }); }) - s('pagadoProv'));",
+  "  return r;",
+  "}",
+  "",
+  "PANTALLAS.finanzas = function () {",
+  "  if (YO.rol !== 'duena') return encabezado('Finanzas') + '<p>Este panel es solo para la dueña.</p>';",
+  "  var h = hoy(), p = filtros.finanzas || (filtros.finanzas = { desde: h.slice(0, 5) + '01-01', hasta: h.slice(0, 5) + '12-31' }), base = filtros.finBase || 'venta', modo = filtros.finDetalle || 'viajes';",
+  "  var cuandoFue = function (e) { return base === 'venta' ? local(e.creado_en) : e.fecha_inicio; };",
+  "  var todos = tabla('expedientes').filter(function (e) { return e.estado !== 'cancelado'; }).map(verExp), en = todos.filter(function (e) { var f = cuandoFue(e); return f && f >= p.desde && f <= p.hasta; }), t = totales(en);",
+  "  var reservas = [].concat.apply([], en.map(function (e) { return reservasDe(e.id); })), mes = h.slice(0, 8) + '01', antes = masDias(mes, -1), sig = masDias(mes, 32).slice(0, 8) + '01', ano = h.slice(0, 4);",
+  "  var rangos = [['Este mes', mes, masDias(sig, -1)], ['Mes pasado', antes.slice(0, 8) + '01', antes], ['Este año', ano + '-01-01', ano + '-12-31'], ['Año pasado', ano - 1 + '-01-01', ano - 1 + '-12-31']];",
+  "  var html = encabezado('Finanzas', 'Lo que ganó la agencia, no solo lo que vendió') +",
+  "    '<div class=\"filtros periodo\">' + rangos.map(function (r) { return '<button type=\"button\" class=\"ficha\" data-rango=\"finanzas\" data-desde=\"' + r[1] + '\" data-hasta=\"' + r[2] + '\" aria-pressed=\"' + (p.desde === r[1] && p.hasta === r[2]) + '\">' + r[0] + '</button>'; }).join('') + '<span class=\"acciones empuja\"><label>Desde <input type=\"date\" class=\"suelto\" data-rango=\"finanzas\" data-periodo=\"desde\" value=\"' + esc(p.desde) + '\"></label><label>Hasta <input type=\"date\" class=\"suelto\" data-rango=\"finanzas\" data-periodo=\"hasta\" value=\"' + esc(p.hasta) + '\"></label></span></div>' +",
+  "    '<div class=\"filtros\">' + fichas('finBase', [['venta', 'Según cuándo se vendió'], ['viaje', 'Según cuándo viajan']], base) + '</div>';",
+  "  html += '<div class=\"cifras\">' + cifra('Vendido', dinero(t.venta), plural(en.length, 'viaje', 'viajes')) + cifra('Costo de proveedores', dinero(t.costo), t.venta ? margen(t.costo, t.venta) + ' de lo vendido' : '') + cifra('Comisiones de proveedores', dinero(t.comision), 'Lo que ellos te pagan') + cifra('Utilidad', dinero(t.utilidad), t.venta ? margen(t.utilidad, t.venta) + ' de lo vendido' : 'Sin ventas en el periodo', '', t.utilidad < 0 ? 'rojo' : 'verde') + '</div>';",
+  "",
+  "  // Lo pendiente no depende del periodo: es lo que falta hoy.",
+  "  var cobrar = porCobrar(), pagar = porPagar().filter(function (r) { return r.saldo > 0; }), com = comisionesPorCobrar(), sc = suma(cobrar, function (e) { return e.saldo; }), sp = suma(pagar, function (r) { return r.saldo; }), sk = suma(com, function (r) { return r.comision; });",
+  "  var pend = function (ruta, ico, nombre, detalle, valor) { return '<li>' + ir(ruta, '<div class=\"quien\">' + redondo(ico) + '<div><b>' + nombre + '</b><div class=\"menor\">' + detalle + '</div></div></div><b>' + dinero(valor) + '</b>', 'fila') + '</li>'; };",
+  "  var meses = ultimosMeses(12), porMes = meses.map(function (m) { var l = todos.filter(function (e) { return String(cuandoFue(e)).slice(0, 7) === m.clave; }), x = totales(l); x.n = l.length; return x; }), seis = meses.slice(6), ult = porMes.slice(6);",
+  "  html += '<div class=\"rejilla r32 par separa\">' + tarjeta('Venta y utilidad por mes', columnasMes(seis, [{ nombre: 'Venta', valores: ult.map(function (x) { return x.venta; }) }, { nombre: 'Utilidad', valores: ult.map(function (x) { return Math.max(0, x.utilidad); }) }], seis.map(function (m, i) { return m.largo + '\\nVenta ' + dinero(ult[i].venta) + '\\nUtilidad ' + dinero(ult[i].utilidad) + '\\nMargen ' + margen(ult[i].utilidad, ult[i].venta); })), '', false, '<span class=\"leyenda\"><span><i></i>Venta</span><span><i class=\"dos\"></i>Utilidad</span></span>') +",
+  "    tarjeta('Pagos pendientes', '<ul class=\"lista\">' + pend('pagos', 'clientes', 'Te deben los clientes', plural(cobrar.length, 'viaje con saldo', 'viajes con saldo'), sc) + pend('reservas', 'proveedores', 'Debes a proveedores', plural(pagar.length, 'reserva por pagar', 'reservas por pagar'), sp) +",
+  "      '<li><div class=\"fila\"><div class=\"quien\">' + redondo('pagos') + '<div><b>Comisiones por recibir</b><div class=\"menor\">' + plural(com.length, 'reserva', 'reservas') + '</div></div></div><b>' + dinero(sk) + '</b></div></li></ul><div class=\"arriba fila\"><b>' + (sc + sk >= sp ? 'Quedaría a tu favor' : 'Sale de lo que ya cobraste') + '</b><b class=\"grande\">' + dinero(Math.abs(r2(sc + sk - sp))) + '</b></div>') + '</div>';",
+  "",
+  "  // Detalle del periodo",
+  "  var flojas = reservas.filter(function (r) { return r.precio > 0 && r.utilidad < 0; }), sinPrecio = reservas.filter(function (r) { return !r.precio && r.costo > 0; });",
+  "  html += (flojas.length || sinPrecio.length ? '<div class=\"traer revisar-fin\">' + icono('alerta') + '<span>' + [flojas.length && plural(flojas.length, 'reserva te deja pérdida', 'reservas te dejan pérdida'), sinPrecio.length && plural(sinPrecio.length, 'reserva no tiene precio de venta', 'reservas no tienen precio de venta')].filter(Boolean).join(' y ') + '. Búscalas en rojo en la utilidad por reservación.</span></div>' : '');",
+  "  var filas = modo === 'viajes' ? en.slice().sort(por('utilidad', true)).map(function (e) {",
+  "    return '<tr data-busca=\"' + busca(e) + '\">' + td('<div class=\"quien\">' + etiqueta(e.destino) + '<div>' + ir('expediente/' + e.id, esc(e.destino)) + '<div class=\"menor\">' + esc(e.folio) + ', ' + esc(e.cliente) + '</div></div></div>') + td(breve(cuandoFue(e)), 'nr') + td(dinero(e.total), 'num') + td(dinero(e.costo), 'num') + td(dinero(e.comision), 'num') + td('<b>' + monto(e.utilidad) + '</b>', 'num') + td(margen(e.utilidad, e.total), 'num') + '</tr>';",
+  "  }) : reservas.slice().sort(por('utilidad')).map(function (r) {",
+  "    return '<tr data-busca=\"' + esc(plano([r.descripcion, r.proveedor, r.exp.folio, r.exp.destino].join(' '))) + '\">' + td('<div class=\"quien\">' + redondo(r.tipo) + '<div><b>' + esc(r.descripcion) + '</b><div class=\"menor\">' + ir('expediente/' + r.expediente_id, esc(r.exp.folio)) + ', ' + esc(r.proveedor || 'Sin proveedor') + '</div></div></div>') + td(breve(cuandoFue(r.exp)), 'nr') + td(r.precio ? dinero(r.precio) : '<span class=\"rojo\">Sin precio</span>', 'num') + td(dinero(r.costo), 'num') + td(dinero(r.comision), 'num') + td('<b>' + monto(r.utilidad) + '</b>', 'num') + td(margen(r.utilidad, r.precio), 'num') + td(abre('ganancia/' + r.id, 'Editar', 'liga')) + '</tr>';",
+  "  });",
+  "  html += tarjeta('Dónde ganaste', buscador(modo === 'viajes' ? 'Folio, cliente o destino' : 'Servicio, proveedor o destino', fichas('finDetalle', [['viajes', 'Por viaje'], ['reservas', 'Por reservación']], modo)) + tablaHtml([modo === 'viajes' ? 'Viaje' : 'Reservación', base === 'venta' ? 'Venta' : 'Salida', '>Precio', '>Costo', '>Comisión', '>Utilidad', '>Margen'].concat(modo === 'viajes' ? [] : ['']), filas, 'Sin ventas en el periodo.'), 'abierta separa', true);",
+  "",
+  "  var junta = function (clave) { var o = {}; reservas.forEach(function (r) { var k = clave(r); o[k] = r2((o[k] || 0) + r.utilidad); }); return Object.keys(o).map(function (k) { return [k, o[k], monto(o[k])]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 7); };",
+  "  html += '<div class=\"rejilla r2 separa\">' + tarjeta('Utilidad por tipo de servicio', tendidas(junta(function (r) { return ETQ.tipo_servicio[r.tipo]; }), 'Sin reservas en el periodo.')) + tarjeta('Utilidad por proveedor', tendidas(junta(function (r) { return r.proveedor || 'Sin proveedor'; }), 'Sin reservas en el periodo.')) + '</div>';",
+  "  html += tarjeta('Rentabilidad mensual', tablaHtml(['Mes', '>Viajes', '>Venta', '>Costo', '>Comisiones', '>Utilidad', '>Margen'], meses.map(function (m, i) {",
+  "    var x = porMes[i]; return x.n ? '<tr>' + td(m.largo.charAt(0).toUpperCase() + m.largo.slice(1) + ' ' + m.clave.slice(0, 4)) + td(x.n, 'num') + td(dinero(x.venta), 'num') + td(dinero(x.costo), 'num') + td(dinero(x.comision), 'num') + td('<b>' + monto(x.utilidad) + '</b>', 'num') + td(margen(x.utilidad, x.venta), 'num') + '</tr>' : '';",
+  "  }).filter(Boolean).reverse(), 'Todavía no hay ventas.'), '', true, '<small>Últimos doce meses</small>');",
+  "",
+  "  // Lo cancelado no suma en la utilidad, pero el dinero que ya se movió no debe perderse de vista.",
+  "  var movido = tabla('expedientes').filter(function (e) { return e.estado === 'cancelado'; }).map(verExp).map(function (e) { return { a: 'expediente/' + e.id, t: e.folio + ', ' + e.destino, entro: e.pagado, salio: e.pagadoProv }; })",
+  "    .concat(tabla('reservas').filter(function (r) { var e = uno('expedientes', r.expediente_id); return e && e.estado !== 'cancelado' && r.estado === 'cancelada'; }).map(verRes).map(function (r) { return { a: 'expediente/' + r.expediente_id, t: r.descripcion + ', ' + r.exp.folio, entro: 0, salio: r.pagado }; })).filter(function (x) { return x.entro || x.salio; });",
+  "  if (movido.length) html += '<div class=\"arriba-suelta\">' + tarjeta('Cancelaciones con dinero de por medio', '<p class=\"menor\">No cuentan en la utilidad. Si devuelves o te devuelven el dinero, quita ese pago en el expediente.</p>' + lista(movido.map(function (x) { return '<li>' + ir(x.a, '<div><b>' + esc(x.t) + '</b></div><div class=\"menor\">' + [x.entro && 'Cobraste ' + dinero(x.entro), x.salio && 'Pagaste ' + dinero(x.salio)].filter(Boolean).join('<br>') + '</div>', 'fila') + '</li>'; }), '')) + '</div>';",
+  "  return html + '<p class=\"menor nota-fin\">La utilidad es precio de venta, menos costo del proveedor, más la comisión que te paga. No descuenta gastos de la oficina, comisiones del banco ni impuestos. De los viajes de este periodo ya tienes en caja ' + dinero(t.caja) + '.</p>';",
+  "};",
+  "",
+  "VENTANAS.ganancia = function (id) {",
+  "  var r = verRes(uno('reservas', id) || {});",
+  "  return '<h2>Precio, costo y comisión</h2><p style=\"margin-bottom:14px\">' + esc(r.descripcion) + '</p>' + forma('ganancia-datos', 'editarGanancia', { id: id, v: r.actualizado_en }, 2, campoDinero('Precio de venta al cliente', 'precio', r.precio) + campoDinero('Costo del proveedor', 'costo', r.costo) + campoDinero('Comisión que te paga el proveedor', 'comision', r.comision) + campoFecha('Fecha en que la recibiste', 'comision_fecha', r.comision_fecha) +",
+  "    '<p class=\"menor todo\">Si pagas al proveedor el precio ya con descuento, pon ese costo y deja la comisión en 0, para no contarla dos veces. Al cambiar el precio cambia también el total que debe el cliente.</p><div class=\"todo acciones\"><button type=\"button\" class=\"boton sec\" data-cerrar>Cancelar</button><button class=\"boton\">Guardar</button></div>');",
+  "};",
+  "",
+  "/** En el expediente: qué deja cada reserva. */",
+  "function gananciaViaje(e, res) {",
+  "  var vivas = res.filter(function (r) { return r.estado !== 'cancelada'; }), resto = r2(e.total - suma(vivas, function (r) { return r.precio; }));",
+  "  return tarjeta('Utilidad por reserva', tablaHtml(['Servicio', '>Precio', '>Costo', '>Comisión del proveedor', '>Utilidad', '>Margen', ''], vivas.map(function (r) {",
+  "    return '<tr>' + td('<div class=\"quien\">' + redondo(r.tipo) + '<div>' + esc(r.descripcion) + '</div></div>') + td(r.precio ? dinero(r.precio) : '<span class=\"rojo\">Sin precio</span>', 'num') + td(dinero(r.costo), 'num') + td(r.comision ? dinero(r.comision) + '<div class=\"menor\">' + (r.comision_fecha ? 'Recibida ' + breve(r.comision_fecha) : '<span class=\"ambar\">Por recibir</span>') + '</div>' : dinero(0), 'num') + td('<b>' + monto(r.utilidad) + '</b>', 'num') + td(margen(r.utilidad, r.precio), 'num') + td(abre('ganancia/' + r.id, 'Editar', 'liga')) + '</tr>';",
+  "  }).concat(resto ? ['<tr>' + td('Diferencia con el total de la venta') + td(dinero(resto), 'num') + td('') + td('') + td(monto(resto), 'num') + td('') + td('') + '</tr>'] : []), 'Sin reservas.'), 'separa', true, '<small>Utilidad del viaje: ' + dinero(e.utilidad) + '</small>');",
+  "}",
   "",
   "// ===== Dibujo y navegación =====",
   "var ruta = 'tablero', sucias = {};",
@@ -2837,7 +2927,7 @@ var INTERFAZ_ = [
   "  var urgentes = porHacer().filter(function (x) { return x.n === 1; }).length;",
   "  $('#app').innerHTML = '<div class=\"marco\"><header class=\"cabeza\"><div class=\"marca\">' + marcaHtml(agencia) + '</div><div class=\"busca\">' + icono('buscar') + '<input type=\"search\" id=\"hallar\" autocomplete=\"off\" aria-label=\"Buscar en todo el sistema\" placeholder=\"Buscar cliente, destino, folio o localizador\"><div class=\"hallados\" hidden></div></div>' +",
   "    '<div class=\"yo\"><span>' + esc(YO.nombre) + '</span> ' + ir('configuracion', 'Configuración', '', nombre === 'configuracion' ? 'aria-current=\"page\"' : '') + (token ? ' <button type=\"button\" class=\"liga\" data-salir>Salir</button>' : '') + '</div><nav class=\"menu\" aria-label=\"Secciones\">' +",
-  "    MENU.map(function (m) { return '<a href=\"#' + m[0] + '\" data-ir=\"' + m[0] + '\"' + (activo === m[0] ? ' aria-current=\"page\"' : '') + '>' + m[1] + (m[0] === 'tablero' && urgentes ? '<em title=\"Asuntos urgentes\">' + urgentes + '</em>' : '') + '</a>'; }).join('') + '</nav><div class=\"atajos\">' + ir('cliente-nuevo', 'Nuevo cliente') + ir('cotizacion-nueva', icono('mas') + 'Cotizar', 'boton') + '</div></header><div>' +",
+  "    MENU.filter(function (m) { return m[0] !== 'finanzas' || YO.rol === 'duena'; }).map(function (m) { return '<a href=\"#' + m[0] + '\" data-ir=\"' + m[0] + '\"' + (activo === m[0] ? ' aria-current=\"page\"' : '') + '>' + m[1] + (m[0] === 'tablero' && urgentes ? '<em title=\"Asuntos urgentes\">' + urgentes + '</em>' : '') + '</a>'; }).join('') + '</nav><div class=\"atajos\">' + ir('cliente-nuevo', 'Nuevo cliente') + ir('cotizacion-nueva', icono('mas') + 'Cotizar', 'boton') + '</div></header><div>' +",
   "    (INFO.ejemplo && !window.DEMOSTRACION ? '<div class=\"aviso no-imprimir\">Estás viendo datos de ejemplo.' + (YO.rol === 'duena' ? ' Puedes quitarlos en ' + ir('configuracion', 'Configuración') + '.' : '') + '</div>' : '') + '<main class=\"contenido\">' + PANTALLAS[nombre](partes[1]) + '</main></div></div>';",
   "  var menu = $('.menu'), aqui = $('[aria-current=page]', menu);",
   "  menu.scrollLeft = corrido;",
@@ -2934,7 +3024,7 @@ var INTERFAZ_ = [
   "  } else if (t.hasAttribute('data-cerrar')) {",
   "    cerrarVentana();",
   "  } else if (t.dataset.desde) {",
-  "    filtros.pagos = { desde: t.dataset.desde, hasta: t.dataset.hasta }; dibujar();",
+  "    filtros[t.dataset.rango || 'pagos'] = { desde: t.dataset.desde, hasta: t.dataset.hasta }; dibujar();",
   "  } else if (t.dataset.filtro) {",
   "    filtros[t.dataset.filtro] = t.dataset.valor; dibujar();",
   "  } else if (t.hasAttribute('data-imprimir')) {",
@@ -2972,7 +3062,7 @@ var INTERFAZ_ = [
   "document.addEventListener('change', function (ev) {",
   "  var c = ev.target;",
   "  if (c.dataset.periodo && c.value) {",
-  "    var pp = filtros.pagos; pp[c.dataset.periodo] = c.value;",
+  "    var pp = filtros[c.dataset.rango || 'pagos']; pp[c.dataset.periodo] = c.value;",
   "    if (pp.desde > pp.hasta) pp.hasta = pp.desde;",
   "    dibujar();",
   "  }",
