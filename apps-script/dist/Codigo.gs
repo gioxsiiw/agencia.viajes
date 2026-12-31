@@ -54,7 +54,7 @@ var OPCIONES_ = {
 
 // ===== Entradas públicas =====
 
-var FAVICON_ = 'https://raw.githubusercontent.com/gioxsiiw/agencia.viajes/bacceec96c0a5e85748d6464cd57be5a112d9594/apps-script/icono/favicon.png';
+var FAVICON_ = 'https://raw.githubusercontent.com/gioxsiiw/agencia.viajes/4e9ac071931e14bad536373d8cfc8dea3996aee0/apps-script/icono/favicon.png';
 
 function doGet() {
   var marca = marcaPublica_();
