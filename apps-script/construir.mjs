@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const leer = (r) => readFileSync(new URL(r, import.meta.url), "utf8");
 // interfaz.html dice dónde va cada parte con marcas como /*[estilos.css]*/
 const interfaz = leer("src/interfaz.html").replace(/\/\*\[([\w.]+)\]\*\//g, (_, archivo) => leer("src/" + archivo).trimEnd());
-const servidor = ["servidor", "itinerario", "ejemplo"].map((a) => leer(`src/${a}.js`)).join("\n");
+const servidor = ["servidor", "ejemplo"].map((a) => leer(`src/${a}.js`)).join("\n");
 
 const codigo = `// Archivo generado. No lo edites aquí: los cambios se hacen en apps-script/src del repositorio.\n${servidor}
 // ===== Pantallas (HTML) =====
@@ -23,9 +23,9 @@ ${seguro(leer("pruebas/google-simulado.js"))}
 ${seguro(servidor)}
 var INTERFAZ_ = '';
 var g = crearGoogle({ propietario: 'duena@example.com', visitante: 'duena@example.com' });
-var SpreadsheetApp = g.SpreadsheetApp, LockService = g.LockService, PropertiesService = g.PropertiesService, CacheService = g.CacheService, Session = g.Session, Utilities = g.Utilities, HtmlService = g.HtmlService, ScriptApp = g.ScriptApp;
+var SpreadsheetApp = g.SpreadsheetApp, LockService = g.LockService, PropertiesService = g.PropertiesService, CacheService = g.CacheService, Session = g.Session, Utilities = g.Utilities, HtmlService = g.HtmlService;
 api({ accion: 'inicio' });
-api({ accion: 'editarAgencia', datos: { nombre: 'Viajes Horizonte', telefono: '33 0000 5678', correo: 'hola@example.com' } });
+api({ accion: 'editarAgencia', datos: { nombre: 'AMMA Travel', telefono: '33 0000 5678', correo: 'hola@example.com' } });
 api({ accion: 'editarMiNombre', datos: { nombre: 'Laura Méndez' } });
 api({ accion: 'cargarEjemplo' });
 window.DEMOSTRACION = true;
@@ -33,7 +33,7 @@ window.google = { script: { run: corredor(function (p) { return api(p); }) } };
 })();
 </script>
 `;
-const demo = interfaz.replace("<title>Agencia de viajes</title>", `<title>Demo del sistema de agencia</title>
+const demo = interfaz.replace("<title>AMMA Travel</title>", `<title>Demo de AMMA Travel</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${Buffer.from(leer("icono/favicon.svg")).toString("base64")}">
 <meta name="claude:search" content="Demostración de un sistema para administrar una agencia de viajes: tablero, clientes, cotizaciones con margen, expedientes, reservas, pagos y proveedores. Se puede crear y editar todo con datos de ejemplo; nada se guarda.">`)
   .replace("<script>", () => motor + "<script>")

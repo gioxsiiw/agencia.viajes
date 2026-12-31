@@ -7,7 +7,7 @@ var REPITE = { cobro: 7, pasaporte: 30 };
 
 /** A una persona se le habla por su nombre de pila; a una familia o empresa, por el nombre completo. */
 function saludo(c) { return 'Hola, ' + (de('pasajeros', 'cliente_id', c.id).some(function (p) { return p.nombre === c.nombre; }) ? c.nombre.split(' ')[0] : c.nombre) + '.'; }
-function firma() { return sinAgencia() ? '' : '\n' + marca().nombre; }
+function firma() { return '\n' + marca().nombre; }
 function anotado(clave, tipo) {
   var l = de('recordatorios', 'clave', clave);
   return l.some(function (x) { return !REPITE[tipo] || dias(local(x.creado_en), hoy()) < REPITE[tipo]; });
@@ -16,11 +16,6 @@ function textoCobro(e) {
   var c = uno('clientes', e.cliente_id) || { nombre: e.cliente };
   return saludo(c) + ' Te recuerdo que queda un saldo de ' + dinero(e.saldo) + ' de tu viaje a ' + e.destino + (e.fecha_inicio >= hoy() ? ', que sale el ' + fecha(e.fecha_inicio) : '') + '. Si ya hiciste el pago, mándame el comprobante para registrarlo. Gracias.' + firma();
 }
-/** Solo se manda el enlace del propio cliente: el de otro viajero es privado de esa persona. */
-function enlacePropio(e, c) {
-  var x = INFO.direccion && de('expediente_pasajeros', 'expediente_id', e.id).filter(function (v) { return v.enlace && nombreDe('pasajeros', v.pasajero_id) === c.nombre; })[0];
-  return x ? '\nAquí está tu itinerario: ' + enlaceDe(x) : '';
-}
 
 function recordatorios() {
   var h = hoy(), l = [], pon = function (tipo, ref, c, motivo, texto, ruta, f) { var k = tipo + ':' + ref; if (c && !anotado(k, tipo)) l.push({ tipo: tipo, clave: k, c: c, motivo: motivo, texto: texto + firma(), ruta: ruta, f: f }); };
@@ -28,7 +23,7 @@ function recordatorios() {
     var c = uno('clientes', e.cliente_id), faltan = e.fecha_inicio ? dias(h, e.fecha_inicio) : null, volvio = e.fecha_fin ? dias(e.fecha_fin, h) : null; if (!c) return;
     if (e.saldo > 0 && faltan != null && faltan <= 30) l = l.concat(anotado('cobro:' + e.id, 'cobro') ? [] : [{ tipo: 'cobro', clave: 'cobro:' + e.id, c: c, motivo: 'Debe ' + dinero(e.saldo) + ' de ' + e.destino + ', ' + (faltan >= 0 ? 'sale ' : 'salió ') + cuando(e.fecha_inicio), texto: textoCobro(e), ruta: 'expediente/' + e.id, f: e.fecha_inicio }]);
     if (faltan != null && faltan >= 0 && e.estado === 'confirmado') {
-      if (faltan <= 5) pon('viaje', e.id, c, e.destino + ', sale ' + cuando(e.fecha_inicio), saludo(c) + ' Tu viaje a ' + e.destino + ' sale ' + (faltan === 0 ? 'hoy' : faltan === 1 ? 'mañana' : 'el ' + diaLargo(e.fecha_inicio).toLowerCase()) + '.' + (renglones(e.documentos).length ? '\nNo olvides llevar:\n' + renglones(e.documentos).map(function (x) { return '- ' + x; }).join('\n') : ' Revisa tus documentos y horarios con tiempo.') + enlacePropio(e, c) + '\nCualquier duda, aquí estoy. ¡Buen viaje!', 'expediente/' + e.id, e.fecha_inicio);
+      if (faltan <= 5) pon('viaje', e.id, c, e.destino + ', sale ' + cuando(e.fecha_inicio), saludo(c) + ' Tu viaje a ' + e.destino + ' sale ' + (faltan === 0 ? 'hoy' : faltan === 1 ? 'mañana' : 'el ' + diaLargo(e.fecha_inicio).toLowerCase()) + '.' + (renglones(e.documentos).length ? '\nNo olvides llevar:\n' + renglones(e.documentos).map(function (x) { return '- ' + x; }).join('\n') : ' Revisa tus documentos y horarios con tiempo.') + '\nCualquier duda, aquí estoy. ¡Buen viaje!', 'expediente/' + e.id, e.fecha_inicio);
       viajeros(e.id).forEach(function (p) { if (porVencer(p, e)) pon('pasaporte', e.id + ':' + p.id, c, 'El de ' + p.nombre + ' vence el ' + fecha(p.pasaporte_vence), saludo(c) + ' El pasaporte de ' + p.nombre + ' vence el ' + fecha(p.pasaporte_vence) + '. Algunos destinos piden seis meses de vigencia, así que conviene revisarlo antes del viaje a ' + e.destino + '. ¿Lo vemos?', 'cliente/' + c.id, p.pasaporte_vence); });
     }
     if (volvio != null && volvio >= 1 && volvio <= 10) pon('regreso', e.id, c, 'Volvió de ' + e.destino + ' ' + cuando(e.fecha_fin), saludo(c) + ' ¿Cómo les fue en ' + e.destino + '? Me encantaría saber qué les gustó y qué podemos mejorar. ¡Gracias por viajar con nosotros!', 'expediente/' + e.id, e.fecha_fin);

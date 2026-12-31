@@ -9,8 +9,8 @@ const crearGoogle = new Function(leer("./google-simulado.js") + "; return crearG
 const codigo = leer("../dist/Codigo.gs");
 
 function sistema() {
-  const g = crearGoogle({ propietario: "gio@example.com", visitante: "gio@example.com", direccion: "https://script.google.com/macros/s/X/exec", sha256: (t) => [...createHash("sha256").update(t).digest()].map((b) => (b > 127 ? b - 256 : b)) });
-  const nombres = ["SpreadsheetApp", "LockService", "PropertiesService", "CacheService", "Session", "Utilities", "HtmlService", "ScriptApp"];
+  const g = crearGoogle({ propietario: "gio@example.com", visitante: "gio@example.com", sha256: (t) => [...createHash("sha256").update(t).digest()].map((b) => (b > 127 ? b - 256 : b)) });
+  const nombres = ["SpreadsheetApp", "LockService", "PropertiesService", "CacheService", "Session", "Utilities", "HtmlService"];
   const { api, doGet } = new Function(...nombres, "console", codigo + "; return { api, doGet };")(...nombres.map((n) => g[n]), { error() {} });
   const s = {
     g, doGet, token: null, api: (accion, datos) => JSON.parse(api({ token: s.token, accion, datos })),
@@ -43,7 +43,8 @@ test("la primera visita de la cuenta dueña crea una sola hoja; un extraño no p
   s.bien("inicio");
   assert.equal(Object.keys(s.g.estado.libros).length, 1);
   assert.equal(r.datos.perfiles[0].rol, "duena");
-  assert.equal(Object.keys(r.datos).length, 14);
+  assert.equal(r.datos.agencia[0].nombre, "AMMA Travel"); assert.equal(s.doGet().titulo, "AMMA Travel");
+  assert.equal(Object.keys(r.datos).length, 16);
   assert.match(s.doGet().html, /<!DOCTYPE html>[\s\S]*<\/html>/);
 });
 
@@ -226,32 +227,33 @@ test("personalización: se guarda, llega a la página de entrada y solo la dueñ
   s.mal("editarMarca", { color: "#000000" }, /Solo la dueña/);
 });
 
-test("una hoja creada con la versión anterior recibe las columnas nuevas sin perder datos", () => {
-  const s = sistema();
-  s.bien("inicio");
+test("una instalación con la versión anterior se actualiza sola, sin perder datos", () => {
+  const s = sistema(), { exp } = conViaje(s);
   s.bien("editarAgencia", { nombre: "Sol", telefono: "0331", correo: "" });
-  const h = s.hoja("agencia"), viejas = ["id", "nombre", "telefono", "correo", "creado_en", "actualizado_en"];
-  h.filas = h.filas.map((f) => viejas.map((c) => f[h.filas[0].indexOf(c)]));
-  h.columnas = 6;
-  const libro = Object.values(s.g.estado.libros)[0];
-  libro.deleteSheet(s.hoja("itinerario"));
-  s.hoja("expediente_pasajeros").filas[0].splice(3, 1);
-  delete s.g.estado.props.ESQUEMA;
-  s.g.estado.cache = {};
-  assert.equal(s.doGet().titulo, "Agencia de viajes");
-  const a = s.datos().agencia[0];
-  assert.deepEqual([a.nombre, a.telefono, a.logo], ["Sol", "0331", null]);
-  s.bien("editarMarca", { color: "#1f6b3a" });
-  assert.equal(s.datos().agencia[0].color, "#1f6b3a");
-  assert.ok(s.hoja("itinerario"), "la hoja nueva se crea sola");
-  assert.ok(s.hoja("expediente_pasajeros").filas[0].includes("enlace"));
+  const libro = Object.values(s.g.estado.libros)[0], antes = s.datos();
+  // Así quedó la hoja de la versión 5: sin planes, sin plan_id y con la columna de los enlaces.
+  libro.deleteSheet(s.hoja("planes")); libro.deleteSheet(s.hoja("plan_servicios"));
+  const c = s.hoja("cotizaciones"), k = c.filas[0].indexOf("plan_id"); c.filas.forEach((f) => f.splice(k, 1)); c.columnas--;
+  const x = s.hoja("expediente_pasajeros"); x.filas.forEach((f, i) => f.splice(3, 0, i ? "a".repeat(32) : "enlace")); x.columnas++;
+  s.g.estado.props.ESQUEMA = "5"; s.g.estado.cache = {};
+  const d = s.datos();
+  assert.equal(s.g.estado.props.ESQUEMA, "6");
+  assert.equal(Object.keys(s.g.estado.libros).length, 1);
+  for (const t of Object.keys(antes)) assert.deepEqual(d[t], antes[t], t);
+  assert.ok(!JSON.stringify(d).includes("a".repeat(32)), "los enlaces viejos ya no salen de la hoja");
+  // Si la dueña no había puesto nombre, pasa a llevar el de la agencia; si ya puso uno, se respeta.
+  const nueva = sistema(); nueva.bien("inicio"); nueva.bien("editarAgencia", { nombre: "Mi agencia" }); nueva.g.estado.props.ESQUEMA = "5"; nueva.doGet();
+  assert.equal(nueva.datos().agencia[0].nombre, "AMMA Travel"); assert.equal(nueva.doGet().titulo, "AMMA Travel");
+  const html = s.doGet({ parameter: { i: "a".repeat(32) } }).html;
+  assert.ok(!html.includes("Ana Secreta") && !html.includes("VIAJERO"), "un enlace viejo solo abre la pantalla de entrada");
+  s.mal("enlaceViajero", { id: d.expediente_pasajeros[0].id, activo: true }, /desconocida/);
+  s.bien("crearPasajero", { cliente_id: d.clientes[0].id, nombre: "Caro" });
+  s.bien("ponerPasajeroEnViaje", { expediente_id: exp, pasajero_id: s.datos().pasajeros[2].id, viaja: true });
+  assert.equal(s.datos().expediente_pasajeros.length, 3);
+  s.bien("crearPlan", PLAN); assert.equal(s.datos().planes.length, 1);
 });
 
-const abrir = (s, i) => {
-  const antes = s.g.estado.visitante; s.g.estado.visitante = "";
-  const html = s.doGet({ parameter: { i } }).html; s.g.estado.visitante = antes;
-  return { html, d: JSON.parse(/var VIAJERO = (.*);\n/.exec(html)[1]) };
-};
+const PLAN = { nombre: "Caribe", destinos: "Cancún\nTulum\nBacalar", noches: "4", cobro: "persona", precio: "10,000.55", precio_menor: "5000", personas: "2", no_incluye: "Propinas", notas: "Aparta con 30%" };
 function conViaje(s) {
   s.bien("inicio");
   const cliente = s.bien("crearCliente", { nombre: "Ana Secreta" }).resultado.id;
@@ -279,49 +281,54 @@ test("itinerario: se arma de las reservas, con ida y regreso, sin repetir", () =
   assert.equal(s.datos().itinerario[0].hora, "07:15");
 });
 
-test("enlace del viajero: abre sin sesión, muestra solo lo suyo y se puede apagar", () => {
-  const s = sistema(), { exp } = conViaje(s);
-  let d = s.datos();
-  assert.equal(s.bien("inicio").direccion, "https://script.google.com/macros/s/X/exec");
-  const [ana, beto] = ["Ana Secreta", "Beto Privado"].map((n) => d.expediente_pasajeros.find((x) => x.pasajero_id === d.pasajeros.find((p) => p.nombre === n).id));
-  s.bien("crearParte", { expediente_id: exp, tipo: "tour", titulo: "SORPRESA-DE-BETO", pasajero_id: beto.pasajero_id });
-  s.bien("editarReserva", { ...d.reservas[0], localizador: "ABC123" });
-  s.bien("editarAvisosViaje", { id: exp, documentos: "Pasaporte", recomendaciones: "</script><b>x" });
-  s.bien("enlaceViajero", { id: ana.id, activo: true }); s.bien("enlaceViajero", { id: beto.id, activo: true });
-  const liga = (id) => s.datos().expediente_pasajeros.find((x) => x.id === id).enlace;
-  const a = abrir(s, liga(ana.id)), b = abrir(s, liga(beto.id));
-  assert.match(liga(ana.id), /^[0-9a-f]{32}$/);
-  assert.equal(a.d.viajero, "Ana Secreta");
-  assert.equal(a.d.partes[0].localizador, "ABC123");
-  assert.equal(b.d.partes.length, a.d.partes.length + 1);
-  for (const x of ["Beto", "PASAPORTE-B", "SORPRESA", "NOTA-INTERNA", "CONTACTO-INTERNO", "98765", "123456", "gio@", exp, ana.id]) assert.ok(!JSON.stringify({ ...a.d, agencia: null }).includes(x), "no debe salir " + x);
-  assert.ok(!b.html.includes("Ana Secreta"));
-  assert.deepEqual(Object.keys(a.d).sort(), ["agencia", "destino", "documentos", "fecha_fin", "fecha_inicio", "folio", "partes", "recomendaciones", "viajero"]);
-  // Tener un enlace no da entrada al sistema.
-  s.token = liga(ana.id);
-  s.g.estado.visitante = "";
-  s.mal("inicio", {}, /correo y contraseña/); s.mal("enlaceViajero", { id: ana.id, activo: true }, /correo y contraseña/);
-  s.token = null; s.g.estado.visitante = "gio@example.com";
-  // Cancelar una reserva la saca del itinerario.
-  s.bien("editarReserva", { ...d.reservas[1], estado: "cancelada" });
-  assert.ok(!abrir(s, liga(ana.id)).d.partes.some((p) => p.tipo === "hotel"));
-  const vieja = liga(ana.id);
-  s.bien("enlaceViajero", { id: ana.id, activo: true });
-  assert.equal(abrir(s, vieja).d.cerrado, true, "el enlace anterior muere");
-  const actual = liga(ana.id);
-  s.bien("enlaceViajero", { id: ana.id, activo: false });
-  for (const i of [actual, "", "null", "x".repeat(32), "0".repeat(32), "__proto__"]) { const r = abrir(s, i || "0"); assert.deepEqual([r.d.cerrado, r.d.viajero], [true, undefined]); }
-  s.bien("editarExpediente", { id: exp, estado: "cancelado" });
-  assert.equal(abrir(s, liga(beto.id)).d.cerrado, true);
+test("planes: precio fijo exacto al cotizar, y una cotización se guarda como plan", () => {
+  const s = sistema(); s.bien("inicio");
+  const cliente = s.bien("crearCliente", { nombre: "Ana" }).resultado.id, id = s.bien("crearPlan", PLAN).resultado.id;
+  const cotiza = { id, cliente_id: cliente, fecha_inicio: "2027-02-27", adultos: 2, menores: 1 };
+  s.mal("cotizarPlan", cotiza, /lo que incluye/);
+  for (const x of [["hotel", 1, "3000", "persona"], ["tour", 3, "333.33", "persona"], ["traslado", 5, "700", "grupo"]]) s.bien("crearServicioPlan", { plan_id: id, tipo: x[0], descripcion: x[0], dia: x[1], costo: x[2], por: x[3] });
+  s.mal("crearServicioPlan", { plan_id: id, tipo: "tour", descripcion: "X", dia: 6, costo: 1, por: "grupo" }, /5 días/);
+  s.mal("editarPlan", { ...PLAN, id, noches: 2 }, /ya no caben/);
+  s.mal("crearPlan", { ...PLAN, precio: "" }, /precio/);
+  const cot = s.bien("cotizarPlan", cotiza).resultado.id;
+  let d = s.datos(); const c = d.cotizaciones[0], l = d.cotizacion_servicios;
+  assert.deepEqual([c.destino, c.fecha_fin, c.plan_id, c.notas], ["Cancún, Tulum y Bacalar", "2027-03-03", id, "No incluye:\nPropinas\n\nAparta con 30%"]);
+  assert.deepEqual(l.map((x) => [x.fecha, x.costo_unitario]), [["2027-02-27", 9000], ["2027-03-01", 999.99], ["2027-03-03", 700]]);
+  assert.equal(Math.round(l.reduce((t, x) => t + x.precio_unitario * 100, 0)), 2500110);
+  s.bien("aceptarCotizacion", { id: cot }); assert.equal(s.datos().expedientes[0].total, 25001.1);
+  const copia = s.bien("duplicarPlan", { id }).resultado.id;
+  assert.equal(s.datos().plan_servicios.filter((x) => x.plan_id === copia).length, 3);
+  s.bien("quitarPlan", { id }); d = s.datos();
+  assert.deepEqual([d.planes.length, d.plan_servicios.length, d.cotizaciones.length], [1, 3, 1]);
+  const g = s.bien("guardarComoPlan", { id: cot }).resultado.id; d = s.datos();
+  const p = d.planes.find((x) => x.id === g);
+  assert.deepEqual([p.cobro, p.personas, p.precio, p.noches], ["grupo", 3, 25001.1, 4]);
+  assert.deepEqual(d.plan_servicios.filter((x) => x.plan_id === g).map((x) => x.dia), [1, 3, 5]);
+  s.mal("cotizarPlan", { ...cotiza, id: g, adultos: 4 }, /3 personas/);
+  s.bien("cotizarPlan", { ...cotiza, id: g, fecha_inicio: "" });
+  assert.equal(s.datos().cotizaciones[1].fecha_fin, null);
 });
 
-test("el enlace deja de abrir 30 días después del regreso", () => {
-  const s = sistema(), { exp } = conViaje(s), x = s.datos().expediente_pasajeros[0];
-  s.bien("enlaceViajero", { id: x.id, activo: true });
-  const i = s.datos().expediente_pasajeros[0].enlace, h = s.hoja("expedientes"), col = h.filas[0].indexOf("fecha_fin");
-  const hace = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
-  h.filas[1][col] = hace(28); assert.ok(abrir(s, i).d.viajero);
-  h.filas[1][col] = hace(32); assert.equal(abrir(s, i).d.cerrado, true);
+test("asesor: el servidor no le manda costos, comisiones ni pagos a proveedores, y no puede borrar un costo", () => {
+  const s = sistema(), { exp } = conViaje(s); let d = s.datos();
+  s.bien("editarGanancia", { id: d.reservas[0].id, precio: 123456, costo: 98765, comision: 4321, comision_fecha: "2027-03-10" });
+  s.bien("crearPagoProveedor", { reserva_id: d.reservas[0].id, monto: 7777 });
+  const plan = s.bien("crearPlan", PLAN).resultado.id; s.bien("crearServicioPlan", { plan_id: plan, tipo: "hotel", descripcion: "H", dia: 1, costo: 6543, por: "persona" });
+  const u = s.bien("crearUsuario", { nombre: "Eva", correo: "eva@example.com" }).resultado;
+  s.g.estado.visitante = ""; const e = s.bien("entrar", u); s.token = e.token;
+  const limpio = (x) => { const t = JSON.stringify(x); for (const n of ["98765", "4321", "7777", "6543", '"costo', '"comision']) assert.ok(!t.includes(n), "no debe salir " + n); };
+  limpio(e); d = s.datos(); limpio(d); assert.equal(d.pagos_proveedor.length, 0);
+  const r = d.reservas[0];
+  limpio(s.bien("editarReserva", { ...r, localizador: "ABC", costo: 1 }));
+  limpio(s.bien("crearReserva", { expediente_id: exp, tipo: "tour", descripcion: "Extra", costo: 55, precio: 100 }));
+  const cot = s.bien("cotizarPlan", { id: plan, cliente_id: d.clientes[0].id, adultos: 2, menores: 0 }); limpio(cot);
+  const sv = s.datos().cotizacion_servicios.find((x) => x.cotizacion_id === cot.resultado.id);
+  limpio(s.bien("editarServicio", { ...sv, descripcion: "Otro", costo_unitario: 1 }));
+  s.bien("crearPagoCliente", { expediente_id: exp, monto: 10 });
+  s.mal("editarPlan", { ...PLAN, id: plan }, /Solo la dueña/); s.mal("quitarPlan", { id: plan }, /Solo la dueña/);
+  s.token = null; s.g.estado.visitante = "gio@example.com"; d = s.datos();
+  assert.deepEqual([d.reservas[0].costo, d.reservas[0].localizador, d.reservas[3].costo], [98765, "ABC", 0]);
+  assert.equal(d.cotizacion_servicios.find((x) => x.id === sv.id).costo_unitario, 13086);
 });
 
 test("finanzas: precio, costo y comisión por reserva; el total del viaje los sigue", () => {

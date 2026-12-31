@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agencia de viajes</title>
+<title>AMMA Travel</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asap:wght@400;500;600;700&family=Sansita:wght@700;800&display=swap">
 <style>
 /*[estilos.css]*/
@@ -58,8 +58,6 @@ function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
 
 /** Nombre, logo y colores; doGet los escribe aquí. */
 var MARCA = /*marca*/null;
-/** Solo cuando se abre el enlace de un viajero: su itinerario, y ningún otro dato del sistema. */
-var VIAJERO = /*viajero*/null;
 
 // ===== Datos en memoria y cálculos =====
 var DB = {}, YO = null, INFO = {}, indices = {};
@@ -72,7 +70,7 @@ function de(t, campo, id) { return tabla(t).filter(function (x) { return x[campo
 function nombreDe(t, id) { var x = uno(t, id); return x ? x.nombre : ''; }
 
 function recibir(r) {
-  DB = r.datos; indices = {}; INFO = { propietario: r.propietario, hoja: r.hoja, direccion: r.direccion, ejemplo: r.ejemplo };
+  DB = r.datos; indices = {}; INFO = { propietario: r.propietario, hoja: r.hoja, ejemplo: r.ejemplo };
   YO = uno('perfiles', r.perfil_id);
 }
 function aplicar(cambios) {
@@ -92,12 +90,12 @@ function aplicar(cambios) {
 }
 function verCot(c) {
   var s = de('cotizacion_servicios', 'cotizacion_id', c.id);
-  var precio = suma(s, function (x) { return r2(x.cantidad * x.precio_unitario); }), costo = suma(s, function (x) { return r2(x.cantidad * x.costo_unitario); });
+  var precio = suma(s, function (x) { return r2(x.cantidad * x.precio_unitario); }), costo = suma(s, function (x) { return r2(x.cantidad * (x.costo_unitario || 0)); });
   return Object.assign({}, c, { cliente: nombreDe('clientes', c.cliente_id), precio: precio, costo: costo, margen: r2(precio - costo), pct: precio > 0 ? Math.round((precio - costo) / precio * 1000) / 10 : null });
 }
 function verRes(r) {
   var e = uno('expedientes', r.expediente_id), pagado = suma(de('pagos_proveedor', 'reserva_id', r.id), function (p) { return p.monto; });
-  return Object.assign({}, r, { exp: e, proveedor: nombreDe('proveedores', r.proveedor_id), pagado: pagado, saldo: r2(r.costo - pagado), utilidad: r2(r.precio - r.costo + r.comision) });
+  return Object.assign({}, r, { exp: e, proveedor: nombreDe('proveedores', r.proveedor_id), pagado: pagado, costo: r.costo || 0, comision: r.comision || 0, saldo: r2((r.costo || 0) - pagado), utilidad: r2(r.precio - (r.costo || 0) + (r.comision || 0)) });
 }
 function verExp(e) {
   var res = de('reservas', 'expediente_id', e.id).map(verRes), pagado = suma(de('pagos_cliente', 'expediente_id', e.id), function (p) { return p.monto; });
@@ -171,6 +169,8 @@ function guardar(accion, datos, formaId) {
 /*[itinerario.js]*/
 /*[viajero.js]*/
 /*[finanzas.js]*/
+/*[planes.js]*/
+/*[pdf.js]*/
 /*[recordatorios.js]*/
 
 // ===== Dibujo y navegación =====
@@ -181,7 +181,7 @@ function pendientes() { return sucias; }
 function pantallaEntrada(aviso) {
   MARCA = marca(); YO = null; DB = {}; indices = {}; sucias = {};
   aplicarMarca(MARCA);
-  $('#app').innerHTML = '<main class="entrada"><div class="vista">' + escena('') + '</div><div class="cuerpo">' + logoHtml(marca()) + '<h1>' + (marca().nombre && marca().nombre !== 'Mi agencia' ? 'Entra a ' + esc(marca().nombre) : 'Entra a tu agencia') + '</h1><p>Usa tu correo y la contraseña de este sistema, no la de Google.</p><form id="entrar">' + (aviso ? '<p class="error">' + esc(aviso) + '</p>' : '') +
+  $('#app').innerHTML = '<main class="entrada"><div class="vista">' + escena('') + '</div><div class="cuerpo">' + logoHtml(marca()) + '<h1>' + 'Entra a ' + esc(marca().nombre || 'AMMA Travel') + '</h1><p>Usa tu correo y la contraseña de este sistema, no la de Google.</p><form id="entrar">' + (aviso ? '<p class="error">' + esc(aviso) + '</p>' : '') +
     campo('Correo', 'correo', '', 'type="email" required autocomplete="username"') + campo('Contraseña', 'clave', '', 'type="password" required autocomplete="current-password"') + '<button class="boton">Entrar</button></form></div></main>';
 }
 
@@ -190,7 +190,7 @@ function dibujar(olvidar) {
   if (olvidar) delete sucias[olvidar];
   var partes = ruta.split('/'), nombre = PANTALLAS[partes[0]] ? partes[0] : 'tablero', agencia = marca();
   aplicarMarca(agencia);
-  var activo = { cliente: 'clientes', 'cliente-nuevo': 'clientes', cotizacion: 'cotizaciones', 'cotizacion-nueva': 'cotizaciones', imprimir: 'cotizaciones', expediente: 'expedientes', itinerario: 'expedientes', viajero: 'expedientes' }[nombre] || nombre;
+  var activo = { cliente: 'clientes', 'cliente-nuevo': 'clientes', cotizacion: 'cotizaciones', 'cotizacion-nueva': 'cotizaciones', imprimir: 'cotizaciones', expediente: 'expedientes', itinerario: 'expedientes', viajero: 'expedientes', plan: 'planes', 'plan-nuevo': 'planes', pagos: 'finanzas' }[nombre] || nombre;
   var menuAntes = $('.menu'), corrido = menuAntes ? menuAntes.scrollLeft : 0;
   var avisos = recordatorios().length;
   var urgentes = porHacer().filter(function (x) { return x.n === 1; }).length;
@@ -253,7 +253,7 @@ function despues(accion, r, destino) {
   cerrarVentana();
   if (r.recargar) return recargar().then(function (bien) { if (bien) { navegar('tablero'); globo('Listo'); } });
   if (r.volver_a_entrar) { ponerToken(null); pantallaEntrada('Contraseña cambiada. Entra con la nueva.'); return; }
-  if (destino && r.id) navegar(destino + '/' + r.id); else dibujar();
+  if (destino && r.id) navegar(destino + '/' + r.id); else if (destino === 'planes') navegar(destino); else dibujar();
   if (r.clave) ventana('<h2>Contraseña temporal</h2><p>Para ' + esc(r.correo) + '. Cópiala ahora: no se vuelve a mostrar. Podrá cambiarla en Configuración, Mi cuenta.</p><div class="clave">' + esc(r.clave) + '</div><div class="acciones"><button class="boton" value="si">Ya la copié</button></div>');
   else globo('Guardado');
 }
@@ -283,7 +283,7 @@ document.addEventListener('submit', function (ev) {
 });
 
 document.addEventListener('click', function (ev) {
-  var t = ev.target.closest('[data-ir],[data-abrir],[data-cerrar],[data-boton],[data-desde],[data-filtro],[data-salir],[data-imprimir]'); if (!t) return;
+  var t = ev.target.closest('[data-ir],[data-abrir],[data-cerrar],[data-boton],[data-desde],[data-filtro],[data-salir]'); if (!t) return;
   if (t.dataset.ir) {
     ev.preventDefault();
     if (t.dataset.ir === 'reservas') filtros.reservas = '';
@@ -296,11 +296,6 @@ document.addEventListener('click', function (ev) {
     filtros[t.dataset.rango || 'pagos'] = { desde: t.dataset.desde, hasta: t.dataset.hasta }; dibujar();
   } else if (t.dataset.filtro) {
     filtros[t.dataset.filtro] = t.dataset.valor; dibujar();
-  } else if (t.hasAttribute('data-imprimir')) {
-    if (window.DEMOSTRACION) { globo('En tu sistema aquí se abre la ventana para imprimir o guardar como PDF.'); return; }
-    // El navegador propone el título de la página como nombre del archivo.
-    var titulo = document.title; if (t.dataset.imprimir) document.title = t.dataset.imprimir;
-    window.print(); document.title = titulo;
   } else if (t.hasAttribute('data-salir')) {
     llamar('salir').catch(function () {}).then(function () { ponerToken(null); arrancar(); });
   } else if (t.dataset.boton) {
@@ -380,7 +375,7 @@ function arrancar() {
   });
 }
 if (MARCA) aplicarMarca(MARCA);
-if (VIAJERO) abrirViajero(); else historia.empezar(function (inicio) { if (inicio) ruta = inicio; arrancar(); });
+historia.empezar(function (inicio) { if (inicio) ruta = inicio; arrancar(); });
 })();
 </script>
 </body>

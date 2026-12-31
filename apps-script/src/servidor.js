@@ -8,24 +8,27 @@
  */
 
 var ZONA_ = 'America/Mexico_City';
-var NOMBRE_BASE_ = 'Agencia de viajes - Base de datos';
+var AGENCIA_ = 'AMMA Travel'; // el nombre que lleva desde el principio; se cambia en Configuración
+var NOMBRE_BASE_ = AGENCIA_ + ' - Base de datos';
 var SESION_SEG_ = 21600; // 6 horas, el máximo de CacheService
 var VUELTAS_CLAVE_ = 400;
 
 // Tipos de columna: t = texto (también fechas AAAA-MM-DD), n = número, b = sí/no
 var COMUN_ = { creado_en: 't', actualizado_en: 't' };
 // Al agregar columnas a TABLAS_ hay que subir este número: las hojas ya creadas las reciben en la siguiente visita.
-var ESQUEMA_ = '5';
+var ESQUEMA_ = '6';
 var TABLAS_ = {
   agencia: { id: 't', nombre: 't', telefono: 't', correo: 't', logo: 't', logo_solo: 't', color: 't', acento: 't' },
   perfiles: { id: 't', nombre: 't', correo: 't', rol: 't', activo: 'b' },
   clientes: { id: 't', nombre: 't', telefono: 't', correo: 't', fecha_nacimiento: 't', canal_origen: 't', asesor_id: 't', notas: 't' },
   pasajeros: { id: 't', cliente_id: 't', nombre: 't', fecha_nacimiento: 't', pasaporte_numero: 't', pasaporte_vence: 't' },
   proveedores: { id: 't', nombre: 't', tipo: 't', contacto: 't', telefono: 't', correo: 't' },
-  cotizaciones: { id: 't', folio: 't', cliente_id: 't', asesor_id: 't', destino: 't', fecha_inicio: 't', fecha_fin: 't', adultos: 'n', menores: 'n', estado: 't', version: 'n', cotizacion_origen_id: 't', vigencia: 't', notas: 't' },
+  cotizaciones: { id: 't', folio: 't', cliente_id: 't', asesor_id: 't', destino: 't', fecha_inicio: 't', fecha_fin: 't', adultos: 'n', menores: 'n', estado: 't', version: 'n', cotizacion_origen_id: 't', vigencia: 't', notas: 't', plan_id: 't' },
   cotizacion_servicios: { id: 't', cotizacion_id: 't', tipo: 't', descripcion: 't', proveedor_id: 't', fecha: 't', cantidad: 'n', costo_unitario: 'n', precio_unitario: 'n', orden: 'n' },
+  planes: { id: 't', nombre: 't', destinos: 't', noches: 'n', cobro: 't', precio: 'n', precio_menor: 'n', personas: 'n', vigencia: 't', no_incluye: 't', notas: 't', archivado: 'b' },
+  plan_servicios: { id: 't', plan_id: 't', tipo: 't', descripcion: 't', proveedor_id: 't', dia: 'n', costo: 'n', por: 't', orden: 'n' },
   expedientes: { id: 't', folio: 't', cotizacion_id: 't', cliente_id: 't', asesor_id: 't', destino: 't', fecha_inicio: 't', fecha_fin: 't', estado: 't', total: 'n', notas: 't', documentos: 't', recomendaciones: 't' },
-  expediente_pasajeros: { id: 't', expediente_id: 't', pasajero_id: 't', enlace: 't' },
+  expediente_pasajeros: { id: 't', expediente_id: 't', pasajero_id: 't' },
   itinerario: { id: 't', expediente_id: 't', reserva_id: 't', pasajero_id: 't', tipo: 't', titulo: 't', numero: 't', fecha: 't', hora: 't', fecha_fin: 't', hora_fin: 't', desde: 't', hasta: 't', direccion: 't', telefono: 't', indicaciones: 't' },
   reservas: { id: 't', expediente_id: 't', tipo: 't', descripcion: 't', proveedor_id: 't', localizador: 't', estado: 't', costo: 'n', fecha_servicio: 't', fecha_limite_pago: 't', precio: 'n', comision: 'n', comision_fecha: 't' },
   recordatorios: { id: 't', clave: 't', tipo: 't', cliente_id: 't', estado: 't', hecho_por: 't' },
@@ -43,22 +46,22 @@ var OPCIONES_ = {
   estado_reserva: ['pendiente', 'confirmada', 'cancelada'],
   metodo_pago: ['efectivo', 'transferencia', 'tarjeta', 'otro'],
   rol: ['duena', 'asesor'],
+  cobro_plan: ['persona', 'grupo'],
   tipo_recordatorio: ['cobro', 'cotizacion', 'viaje', 'pasaporte', 'regreso', 'cumple'],
   estado_recordatorio: ['enviado', 'omitido']
 };
 
 // ===== Entradas públicas =====
 
-var FAVICON_ = 'https://raw.githubusercontent.com/gioxsiiw/agencia.viajes/5452efb702af6f4572b46c285893f7648b15553c/apps-script/icono/favicon.png';
+var FAVICON_ = 'https://raw.githubusercontent.com/gioxsiiw/agencia.viajes/bacceec96c0a5e85748d6464cd57be5a112d9594/apps-script/icono/favicon.png';
 
-function doGet(e) {
-  var marca = marcaPublica_(), enlace = e && e.parameter && e.parameter.i;
-  var viajero = enlace ? itinerarioPublico_(enlace) : null;
+function doGet() {
+  var marca = marcaPublica_();
   // La marca viaja dentro de la página para que abra ya con los colores de la agencia, también en la pantalla de entrada.
-  var html = ponerDato_(ponerDato_(INTERFAZ_, '/*marca*/null', marca), '/*viajero*/null', viajero);
-  var nombre = marca && marca.nombre !== 'Mi agencia' ? marca.nombre : 'Agencia de viajes';
+  var html = ponerDato_(INTERFAZ_, '/*marca*/null', marca);
+  var nombre = marca && marca.nombre !== 'Mi agencia' ? marca.nombre : AGENCIA_;
   var pagina = HtmlService.createHtmlOutput(html)
-    .setTitle(viajero ? 'Itinerario de viaje, ' + nombre : nombre)
+    .setTitle(nombre)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   // Google solo acepta el ícono de la pestaña como dirección pública de una imagen. Si un día no responde, el sistema abre igual.
   try { pagina.setFaviconUrl(FAVICON_); } catch (x) {}
@@ -67,26 +70,6 @@ function doGet(e) {
 
 function ponerDato_(html, donde, dato) {
   return html.replace(donde, function () { return JSON.stringify(dato).replace(/[<\u2028\u2029]/g, function (c) { return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4); }); });
-}
-
-/** Lo que abre un enlace de viajero. Un enlace equivocado, desactivado o vencido recibe siempre la misma respuesta. */
-function itinerarioPublico_(enlace) {
-  var r = { cerrado: true };
-  try {
-    if (!propiedades_().getProperty('BASE_ID')) return r;
-    CTX_ = nuevoContexto_();
-    actualizarBase_();
-    var a = buscar_('agencia', 'agencia') || {};
-    r.agencia = { telefono: a.telefono, correo: a.correo };
-    if (!/^[0-9a-f]{32}$/.test(String(enlace))) return r;
-    var lugar = donde_('expediente_pasajeros', 'enlace', String(enlace))[0], e = lugar && buscar_('expedientes', lugar.expediente_id);
-    if (!e || e.estado === 'cancelado') return r;
-    var fin = e.fecha_fin || e.fecha_inicio;
-    if (fin && fin < hoy_(-DIAS_DESPUES_)) return r;
-    var p = paqueteItinerario_(todas_, lugar);
-    if (p) { p.agencia = r.agencia; return p; }
-  } catch (x) { console.error(x && x.stack || x); r.fallo = true; }
-  return r;
 }
 
 /** Lo que cualquiera puede ver sin entrar: nombre, logo y colores. Nada más de la agencia. */
@@ -128,7 +111,7 @@ function api(peticion) {
       SpreadsheetApp.flush();
       return r;
     });
-    return JSON.stringify({ ok: true, resultado: resultado, cambios: CTX_.cambios });
+    return JSON.stringify({ ok: true, resultado: resultado, cambios: cambiosVisibles_() });
   } catch (e) {
     if (e && e.esperado) return JSON.stringify({ ok: false, error: e.message, codigo: e.codigo });
     console.error(e && e.stack || e);
@@ -175,7 +158,7 @@ function prepararBase_() {
     libro.deleteSheet(vacia);
     CTX_.libro = libro;
     var correo = correoPropietario_();
-    insertar_('agencia', [{ id: 'agencia', nombre: 'Mi agencia', correo: correo }]);
+    insertar_('agencia', [{ id: 'agencia', nombre: AGENCIA_, correo: correo }]);
     insertar_('perfiles', [{ nombre: correo.split('@')[0], correo: correo, rol: 'duena', activo: true }]);
     SpreadsheetApp.flush();
     propiedades_().setProperty('ESQUEMA', ESQUEMA_);
@@ -201,6 +184,8 @@ function actualizarBase_() {
       faltan.forEach(function (c, i) { if (TABLAS_[t][c] === 't') hoja.getRange(1, desde + i, hoja.getMaxRows(), 1).setNumberFormat('@'); });
       hoja.getRange(1, desde, 1, faltan.length).setValues([faltan]).setFontWeight('bold').setBackground('#d7f1ec');
     });
+    // Las primeras versiones ponían un nombre provisional. Si nadie lo cambió, ahora lleva el de la agencia.
+    if ((buscar_('agencia', 'agencia') || {}).nombre === 'Mi agencia') { editar_('agencia', 'agencia', { nombre: AGENCIA_ }); CacheService.getScriptCache().remove('marca'); }
     SpreadsheetApp.flush();
     p.setProperty('ESQUEMA', ESQUEMA_);
   });
@@ -426,12 +411,27 @@ function claveTemporal_() {
   return s;
 }
 
+/** Lo que solo ve la dueña. El servidor no lo manda a nadie más: esconderlo en la pantalla no bastaría. */
+var RESERVADO_ = { cotizacion_servicios: ['costo_unitario'], reservas: ['costo', 'comision', 'comision_fecha'], plan_servicios: ['costo'], pagos_proveedor: true };
+function esDuena_() { return CTX_.perfil.rol === 'duena'; }
+function visibles_(tabla, filas) {
+  var fuera = RESERVADO_[tabla];
+  if (!fuera || esDuena_()) return filas;
+  if (fuera === true) return [];
+  return filas.map(function (f) { var o = {}; Object.keys(f).forEach(function (c) { if (fuera.indexOf(c) < 0) o[c] = f[c]; }); return o; });
+}
+function cambiosVisibles_() {
+  var r = {};
+  Object.keys(CTX_.cambios).forEach(function (t) { r[t] = { poner: visibles_(t, CTX_.cambios[t].poner), quitar: CTX_.cambios[t].quitar }; });
+  return r;
+}
+/** El costo que escribe la dueña. De otra persona se ignora lo que mande y se conserva el que había. */
+function costo_(d, campo, actual) { return esDuena_() ? numero_(d, campo, 'el costo', 0) : actual || 0; }
+
 function paqueteInicial_() {
   var datos = {};
-  Object.keys(TABLAS_).forEach(function (t) { datos[t] = todas_(t); });
+  Object.keys(TABLAS_).forEach(function (t) { datos[t] = visibles_(t, todas_(t)); });
   var r = { ok: true, perfil_id: CTX_.perfil.id, propietario: esPropietario_(), ejemplo: propiedades_().getProperty('EJEMPLO') === '1', datos: datos };
-  // La dirección del propio sistema, para armar los enlaces de los viajeros.
-  try { r.direccion = ScriptApp.getService().getUrl(); } catch (e) {}
   if (r.propietario && CTX_.perfil.rol === 'duena') r.hoja = libro_().getUrl();
   return r;
 }
@@ -509,11 +509,11 @@ function datosCotizacion_(d) {
   return r;
 }
 
-function datosServicio_(d) {
+function datosServicio_(d, antes) {
   return {
     tipo: opcion_(d, 'tipo', 'tipo_servicio', 'otro'), descripcion: texto_(d, 'descripcion', 'la descripción', true), proveedor_id: proveedor_(d),
     fecha: fecha_(d, 'fecha', 'fecha del servicio'), cantidad: numero_(d, 'cantidad', 'la cantidad', 0.01),
-    costo_unitario: numero_(d, 'costo_unitario', 'el costo', 0), precio_unitario: numero_(d, 'precio_unitario', 'el precio', 0)
+    costo_unitario: costo_(d, 'costo_unitario', antes && antes.costo_unitario), precio_unitario: numero_(d, 'precio_unitario', 'el precio', 0)
   };
 }
 
@@ -562,6 +562,38 @@ function partesDeReserva_(r, e) {
   if (!redondo && tramos.length < 2) return [con({ titulo: nombre, desde: ida[0], hasta: ida[1] })];
   return [con({ titulo: r.tipo === 'vuelo' ? nombre : 'Traslado de ida', desde: ida[0], hasta: ida[1], indicaciones: r.tipo === 'vuelo' ? null : r.descripcion }),
     con({ titulo: r.tipo === 'vuelo' ? nombre : 'Traslado de regreso', desde: vuelta[0], hasta: vuelta[1], indicaciones: r.tipo === 'vuelo' ? null : r.descripcion, fecha: e.fecha_fin })];
+}
+
+function datosPlan_(d) {
+  var r = {
+    nombre: texto_(d, 'nombre', 'el nombre del plan', true), destinos: texto_(d, 'destinos', 'los destinos', true, 1000), noches: numero_(d, 'noches', 'las noches', 0, true), cobro: opcion_(d, 'cobro', 'cobro_plan', 'persona'),
+    precio: numero_(d, 'precio', 'el precio', 0.01), precio_menor: d.precio_menor ? numero_(d, 'precio_menor', 'el precio por menor', 0) : 0, personas: numero_(d, 'personas', 'las personas', 1, true),
+    vigencia: fecha_(d, 'vigencia', 'vigencia'), no_incluye: texto_(d, 'no_incluye', 'lo que no incluye', false, 2000), notas: texto_(d, 'notas', 'las condiciones', false, 3000)
+  };
+  if (r.noches > 365) falla_('Revisa las noches: el máximo es 365.');
+  if (destinosPlan_(r).length > 300) falla_('Son demasiados destinos.');
+  if (d.id && donde_('plan_servicios', 'plan_id', d.id).some(function (s) { return s.dia > r.noches + 1; })) falla_('Hay servicios en días que ya no caben en ' + r.noches + ' noches. Cámbialos de día primero.');
+  return r;
+}
+function datosServicioPlan_(d, p) {
+  var r = { tipo: opcion_(d, 'tipo', 'tipo_servicio', 'otro'), descripcion: texto_(d, 'descripcion', 'la descripción', true), proveedor_id: proveedor_(d), dia: numero_(d, 'dia', 'el día', 1, true), costo: numero_(d, 'costo', 'el costo', 0), por: opcion_(d, 'por', 'cobro_plan', 'persona') };
+  if (r.dia > p.noches + 1) falla_('El plan dura ' + (p.noches + 1) + (p.noches ? ' días.' : ' día.') + ' Revisa el día del servicio.');
+  return r;
+}
+/** Los destinos se escriben uno por renglón y se leen juntos: "Cancún, Tulum y Bacalar". */
+function destinosPlan_(p) {
+  var l = String(p.destinos || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+  return l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || '';
+}
+function notasPlan_(p) { return [p.no_incluye && 'No incluye:\n' + p.no_incluye, p.notas].filter(Boolean).join('\n\n'); }
+function masDias_(f, n) { return new Date(Date.parse(f + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10); }
+function diasEntre_(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5); }
+/** Reparte el precio fijo entre los servicios según su costo. En centavos, para que la suma dé exacta. */
+function repartir_(total, costos) {
+  var base = costos.reduce(function (s, x) { return s + x; }, 0), pesos = base ? costos : costos.map(function () { return 1; }), suma = base || costos.length, quedan = Math.round(total * 100), mayor = 0;
+  var r = pesos.map(function (x, i) { var c = Math.floor(total * 100 * x / suma); quedan -= c; if (x > pesos[mayor]) mayor = i; return c; });
+  r[mayor] += quedan;
+  return r.map(function (c) { return c / 100; });
 }
 
 function cotizacionEditable_(id) {
@@ -636,7 +668,7 @@ var ACCIONES_ = {
     var version = todas_('cotizaciones').reduce(function (m, x) { return x.id === raiz || x.cotizacion_origen_id === raiz ? Math.max(m, x.version) : m; }, 1) + 1;
     var nueva = insertar_('cotizaciones', [{
       folio: siguienteFolio_('cotizaciones', 'COT'), cliente_id: c.cliente_id, asesor_id: CTX_.perfil.id, destino: c.destino, fecha_inicio: c.fecha_inicio, fecha_fin: c.fecha_fin,
-      adultos: c.adultos, menores: c.menores, estado: 'borrador', version: version, cotizacion_origen_id: raiz, vigencia: c.vigencia, notas: c.notas
+      adultos: c.adultos, menores: c.menores, estado: 'borrador', version: version, cotizacion_origen_id: raiz, vigencia: c.vigencia, notas: c.notas, plan_id: c.plan_id
     }])[0];
     insertar_('cotizacion_servicios', donde_('cotizacion_servicios', 'cotizacion_id', c.id).map(function (s) {
       return { cotizacion_id: nueva.id, tipo: s.tipo, descripcion: s.descripcion, proveedor_id: s.proveedor_id, fecha: s.fecha, cantidad: s.cantidad, costo_unitario: s.costo_unitario, precio_unitario: s.precio_unitario, orden: s.orden };
@@ -673,8 +705,65 @@ var ACCIONES_ = {
     datos.orden = donde_('cotizacion_servicios', 'cotizacion_id', c.id).reduce(function (m, s) { return Math.max(m, s.orden + 1); }, 0);
     insertar_('cotizacion_servicios', [datos]);
   } },
-  editarServicio: { hacer: function (d) { servicioEditable_(d.id); editar_('cotizacion_servicios', d.id, datosServicio_(d), d.v); } },
+  editarServicio: { hacer: function (d) { var antes = servicioEditable_(d.id); editar_('cotizacion_servicios', d.id, datosServicio_(d, antes), d.v); } },
   quitarServicio: { hacer: function (d) { servicioEditable_(d.id); borrar_('cotizacion_servicios', [d.id]); } },
+
+  crearPlan: { duena: SOLO_DUENA_, hacer: function (d) { return { id: insertar_('planes', [datosPlan_(d)])[0].id }; } },
+  editarPlan: { duena: SOLO_DUENA_, hacer: function (d) { editar_('planes', d.id, datosPlan_(d), d.v); } },
+  archivarPlan: { duena: SOLO_DUENA_, hacer: function (d) { buscar_('planes', d.id, 'el plan'); editar_('planes', d.id, { archivado: !!d.archivado }); } },
+  duplicarPlan: { duena: SOLO_DUENA_, hacer: function (d) {
+    var p = buscar_('planes', d.id, 'el plan'), nuevo = {};
+    Object.keys(TABLAS_.planes).forEach(function (c) { if (c !== 'id' && !COMUN_[c]) nuevo[c] = p[c]; });
+    nuevo.nombre = ('Copia de ' + p.nombre).slice(0, 300); nuevo.archivado = false;
+    nuevo = insertar_('planes', [nuevo])[0];
+    insertar_('plan_servicios', donde_('plan_servicios', 'plan_id', p.id).map(function (x) { return { plan_id: nuevo.id, tipo: x.tipo, descripcion: x.descripcion, proveedor_id: x.proveedor_id, dia: x.dia, costo: x.costo, por: x.por, orden: x.orden }; }));
+    return { id: nuevo.id };
+  } },
+  /** Las cotizaciones que salieron del plan tienen su propia copia y se quedan igual. */
+  quitarPlan: { duena: SOLO_DUENA_, hacer: function (d) {
+    buscar_('planes', d.id, 'el plan');
+    borrar_('plan_servicios', donde_('plan_servicios', 'plan_id', d.id).map(function (x) { return x.id; }));
+    borrar_('planes', [d.id]);
+  } },
+  crearServicioPlan: { duena: SOLO_DUENA_, hacer: function (d) {
+    var p = buscar_('planes', d.plan_id, 'el plan'), datos = datosServicioPlan_(d, p);
+    datos.plan_id = p.id;
+    datos.orden = donde_('plan_servicios', 'plan_id', p.id).reduce(function (m, s) { return Math.max(m, s.orden + 1); }, 0);
+    insertar_('plan_servicios', [datos]);
+  } },
+  editarServicioPlan: { duena: SOLO_DUENA_, hacer: function (d) { var x = buscar_('plan_servicios', d.id, 'el servicio'); editar_('plan_servicios', d.id, datosServicioPlan_(d, buscar_('planes', x.plan_id, 'el plan')), d.v); } },
+  quitarServicioPlan: { duena: SOLO_DUENA_, hacer: function (d) { buscar_('plan_servicios', d.id, 'el servicio'); borrar_('plan_servicios', [d.id]); } },
+  /** De un plan sale una cotización para un cliente, con el precio fijo ya calculado. */
+  cotizarPlan: { hacer: function (d) {
+    var p = buscar_('planes', d.id, 'el plan'), servicios = donde_('plan_servicios', 'plan_id', p.id).sort(function (a, b) { return a.dia - b.dia || a.orden - b.orden; });
+    if (!servicios.length) falla_('Agrega al plan lo que incluye antes de cotizarlo.');
+    if (p.vigencia && p.vigencia < hoy_()) falla_('Este plan venció. Cambia su vigencia antes de cotizarlo.');
+    var sale = fecha_(d, 'fecha_inicio', 'salida'), c = datosCotizacion_({ destino: destinosPlan_(p), fecha_inicio: sale, fecha_fin: sale && masDias_(sale, p.noches), adultos: d.adultos, menores: d.menores, vigencia: d.vigencia, notas: notasPlan_(p) });
+    var gente = c.adultos + c.menores, grupo = p.cobro === 'grupo';
+    if (grupo && gente > p.personas) falla_('Este plan es para ' + p.personas + ' personas como máximo.');
+    var total = grupo ? p.precio : redondear_(c.adultos * p.precio + c.menores * (p.precio_menor || p.precio));
+    c.cliente_id = buscar_('clientes', d.cliente_id, 'el cliente').id;
+    c.asesor_id = CTX_.perfil.id; c.estado = 'borrador'; c.version = 1; c.plan_id = p.id;
+    c.folio = siguienteFolio_('cotizaciones', 'COT');
+    c = insertar_('cotizaciones', [c])[0];
+    var costos = servicios.map(function (s) { return redondear_(s.costo * (s.por === 'persona' ? gente : 1)); }), precios = repartir_(total, costos);
+    insertar_('cotizacion_servicios', servicios.map(function (s, i) {
+      return { cotizacion_id: c.id, tipo: s.tipo, descripcion: s.descripcion, proveedor_id: s.proveedor_id, fecha: sale && masDias_(sale, s.dia - 1), cantidad: 1, costo_unitario: costos[i], precio_unitario: precios[i], orden: i };
+    }));
+    return { id: c.id };
+  } },
+  /** Al revés: una cotización que gustó se guarda como plan para volver a venderla. */
+  guardarComoPlan: { duena: SOLO_DUENA_, hacer: function (d) {
+    var c = buscar_('cotizaciones', d.id, 'la cotización'), l = donde_('cotizacion_servicios', 'cotizacion_id', c.id).sort(function (a, b) { return a.orden - b.orden; });
+    if (!l.length) falla_('Agrega al menos un servicio antes de guardarla como plan.');
+    var noches = c.fecha_inicio && c.fecha_fin ? diasEntre_(c.fecha_inicio, c.fecha_fin) : 0;
+    var p = insertar_('planes', [{ nombre: c.destino, destinos: c.destino, noches: noches, cobro: 'grupo', personas: c.adultos + c.menores, precio: suma_(l, function (s) { return redondear_(s.cantidad * s.precio_unitario); }), precio_menor: 0, notas: c.notas, archivado: false }])[0];
+    insertar_('plan_servicios', l.map(function (s, i) {
+      var dia = c.fecha_inicio && s.fecha ? diasEntre_(c.fecha_inicio, s.fecha) + 1 : 1;
+      return { plan_id: p.id, tipo: s.tipo, descripcion: s.descripcion, proveedor_id: s.proveedor_id, dia: Math.max(1, Math.min(noches + 1, dia)), costo: redondear_(s.cantidad * s.costo_unitario), por: 'grupo', orden: i };
+    }));
+    return { id: p.id };
+  } },
 
   editarExpediente: { hacer: function (d) {
     editar_('expedientes', d.id, { estado: opcion_(d, 'estado', 'estado_expediente'), notas: texto_(d, 'notas', 'las notas', false, 5000) }, d.v);
@@ -684,15 +773,15 @@ var ACCIONES_ = {
     var precio = d.precio ? numero_(d, 'precio', 'el precio', 0) : 0;
     insertar_('reservas', [{
       precio: precio, expediente_id: e.id, tipo: opcion_(d, 'tipo', 'tipo_servicio', 'otro'), descripcion: texto_(d, 'descripcion', 'la descripción', true), proveedor_id: proveedor_(d),
-      estado: 'pendiente', costo: numero_(d, 'costo', 'el costo', 0), fecha_servicio: fecha_(d, 'fecha_servicio', 'fecha del servicio'), fecha_limite_pago: fecha_(d, 'fecha_limite_pago', 'límite de pago')
+      estado: 'pendiente', costo: costo_(d, 'costo'), fecha_servicio: fecha_(d, 'fecha_servicio', 'fecha del servicio'), fecha_limite_pago: fecha_(d, 'fecha_limite_pago', 'límite de pago')
     }]);
     sumarAlTotal_(e.id, precio);
   } },
   editarReserva: { hacer: function (d) {
-    var antes = cobrable_(buscar_('reservas', d.id, 'la reserva'));
+    var reserva = buscar_('reservas', d.id, 'la reserva'), antes = cobrable_(reserva);
     var r = editar_('reservas', d.id, {
       proveedor_id: proveedor_(d), localizador: texto_(d, 'localizador', 'el localizador', false, 60), estado: opcion_(d, 'estado', 'estado_reserva'),
-      costo: numero_(d, 'costo', 'el costo', 0), fecha_servicio: fecha_(d, 'fecha_servicio', 'fecha del servicio'), fecha_limite_pago: fecha_(d, 'fecha_limite_pago', 'límite de pago')
+      costo: costo_(d, 'costo', reserva.costo), fecha_servicio: fecha_(d, 'fecha_servicio', 'fecha del servicio'), fecha_limite_pago: fecha_(d, 'fecha_limite_pago', 'límite de pago')
     }, d.v);
     // Una reserva cancelada deja de cobrarse; si vuelve, se cobra otra vez.
     sumarAlTotal_(r.expediente_id, cobrable_(r) - antes);
@@ -722,12 +811,6 @@ var ACCIONES_ = {
   editarAvisosViaje: { hacer: function (d) {
     editar_('expedientes', d.id, { documentos: texto_(d, 'documentos', 'los documentos', false, 3000), recomendaciones: texto_(d, 'recomendaciones', 'las recomendaciones', false, 5000) }, d.v);
   } },
-  /** Cada viajero tiene su enlace. Activarlo de nuevo da uno distinto: el anterior ya no abre. */
-  enlaceViajero: { hacer: function (d) {
-    buscar_('expediente_pasajeros', d.id, 'el viajero');
-    editar_('expediente_pasajeros', d.id, { enlace: d.activo ? Utilities.getUuid().replace(/-/g, '') : null });
-  } },
-
   /** Queda anotado para no sugerir dos veces lo mismo. El mensaje lo envía la persona desde su WhatsApp. */
   anotarRecordatorio: { hacer: function (d) {
     var tipo = opcion_(d, 'tipo', 'tipo_recordatorio'), clave = texto_(d, 'clave', 'el recordatorio', true, 120);
@@ -819,11 +902,13 @@ var ACCIONES_ = {
       quitar('itinerario', function (x) { return expedientes[x.expediente_id]; }),
       quitar('reservas', function (x) { return expedientes[x.expediente_id]; }, reservas),
       quitar('pagos_cliente', function (x) { return expedientes[x.expediente_id]; }),
-      quitar('pagos_proveedor', function (x) { return reservas[x.reserva_id]; })
+      quitar('pagos_proveedor', function (x) { return reservas[x.reserva_id]; }),
+      quitar('planes', function (x) { return esEj(x.id); }),
+      quitar('plan_servicios', function (x) { return esEj(x.plan_id); })
     ];
     pasos.reverse().forEach(function (p) { p(); });
     var usados = {};
-    todas_('reservas').concat(todas_('cotizacion_servicios')).forEach(function (x) { usados[x.proveedor_id] = 1; });
+    todas_('reservas').concat(todas_('cotizacion_servicios'), todas_('plan_servicios').filter(function (x) { return !esEj(x.plan_id); })).forEach(function (x) { usados[x.proveedor_id] = 1; });
     quitar('proveedores', function (x) { return esEj(x.id) && !usados[x.id]; })();
     propiedades_().deleteProperty('EJEMPLO');
     return { recargar: true };

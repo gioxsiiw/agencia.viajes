@@ -1,6 +1,5 @@
 // ===== Itinerario del viajero =====
-// Este archivo va en el servidor y también en la pantalla: así la vista previa y el enlace muestran exactamente lo mismo.
-var DIAS_DESPUES_ = 30; // el enlace deja de abrir estos días después del regreso
+// Qué recibe cada viajero en su PDF: solo lo suyo.
 
 /** Una parte ligada a una reserva cancelada deja de mostrarse. El localizador siempre sale de la reserva. */
 function partesDe_(tabla, expediente, pasajero) {

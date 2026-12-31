@@ -6,7 +6,7 @@ function datosDeEjemplo_(asesor) {
   var dia = function (n) { return new Date(Date.UTC(base[0], base[1] - 1, base[2] + n)).toISOString().slice(0, 10); };
   var momento = function (n) { return dia(n) + 'T18:00:00.000Z'; };
   var id = function () { return 'ej-' + ('0000' + (++sec)).slice(-4); };
-  var t = { proveedores: [], clientes: [], pasajeros: [], cotizaciones: [], cotizacion_servicios: [], expedientes: [], expediente_pasajeros: [], reservas: [], itinerario: [], pagos_cliente: [], pagos_proveedor: [] };
+  var t = { proveedores: [], clientes: [], pasajeros: [], cotizaciones: [], cotizacion_servicios: [], expedientes: [], expediente_pasajeros: [], reservas: [], itinerario: [], planes: [], plan_servicios: [], pagos_cliente: [], pagos_proveedor: [] };
   var prov = {}, cli = {}, pax = {};
   // Algunos cumplen años en los próximos días para que se vea el aviso de cumpleaños.
   var nacio = function (i, j) { return (1968 + (i * 7 + j * 5) % 35) + dia(j === 0 && i % 3 === 0 ? 6 + i * 2 : 60 + i * 23 + j * 41).slice(4).replace('-02-29', '-02-28'); };
@@ -159,6 +159,15 @@ function datosDeEjemplo_(asesor) {
     ['vuelo', 'Vuelo redondo GDL–NRT', 'aero', 0, 2, 32000, 36500],
     ['tour', 'Circuito Japón, 12 días', 'euro', 1, 2, 61000, 70000]
   ]);
+  [[{ nombre: 'Caribe para dos', destinos: 'Cancún\nIsla Mujeres\nTulum', noches: 5, cobro: 'persona', precio: 18900, precio_menor: 12500, personas: 2, vigencia: dia(90), no_incluye: 'Propinas\nImpuesto de saneamiento ambiental, se paga en el hotel', notas: 'Aparta con 30% de anticipo.\nLiquida 15 días antes de la salida.' }, [
+    ['vuelo', 'Vuelo redondo GDL–CUN', 'nube', 1, 3900, 'persona'], ['traslado', 'Traslado aeropuerto, hotel y regreso', 'caribe', 1, 1400, 'grupo'], ['hotel', 'Hotel Playa Coral, 5 noches todo incluido', 'playa', 1, 8600, 'persona'],
+    ['tour', 'Catamarán a Isla Mujeres con comida', 'sol', 3, 950, 'persona'], ['tour', 'Tulum y cenote con guía', 'sol', 5, 1100, 'persona']]],
+  [{ nombre: 'Oaxaca en puente', destinos: 'Oaxaca', noches: 3, cobro: 'grupo', precio: 27800, precio_menor: 0, personas: 4, vigencia: dia(45), no_incluye: 'Comidas que no se mencionan', notas: 'Precio por la familia o grupo completo, hasta 4 personas.' }, [
+    ['traslado', 'Camioneta con chofer durante el viaje', 'sol', 1, 7800, 'grupo'], ['hotel', 'Hotel en el centro, 3 noches con desayuno, 2 habitaciones', 'sol', 1, 11400, 'grupo'], ['tour', 'Monte Albán y Hierve el Agua', 'sol', 2, 650, 'persona']]]
+  ].forEach(function (x, i) {
+    var p = x[0]; p.id = id(); p.creado_en = momento(-12 + i); t.planes.push(p);
+    x[1].forEach(function (s, orden) { t.plan_servicios.push({ id: id(), plan_id: p.id, tipo: s[0], descripcion: s[1], proveedor_id: prov[s[2]], dia: s[3], costo: s[4], por: s[5], orden: orden, creado_en: p.creado_en }); });
+  });
   itinerarioDeEjemplo_(t, dia, id, momento(-9));
   t.cotizaciones.forEach(function (c) { delete c.servicios; });
   return t;
@@ -169,7 +178,6 @@ function itinerarioDeEjemplo_(t, dia, id, creado) {
   var e = t.expedientes[0], r = t.reservas.filter(function (x) { return x.expediente_id === e.id; }), van = t.expediente_pasajeros.filter(function (x) { return x.expediente_id === e.id; });
   e.documentos = 'Identificación oficial vigente\nPase de abordar\nConfirmación del hotel\nPóliza del seguro de viaje\nActa de nacimiento de los menores';
   e.recomendaciones = 'Llega al aeropuerto dos horas antes de tu vuelo.\nUsa bloqueador biodegradable: algunos parques no permiten otro.\nEl hotel pide una tarjeta para el depósito de garantía.\nLleva repelente y zapatos para agua.';
-  van[0].enlace = Utilities.getUuid().replace(/-/g, '');
   [{ reserva_id: r[0].id, tipo: 'vuelo', titulo: 'Vuelos Nube', numero: 'VN 2104', fecha: dia(9), hora: '07:15', fecha_fin: dia(9), hora_fin: '11:05', desde: 'GDL', hasta: 'CUN', direccion: 'Aeropuerto de Guadalajara, terminal 1', indicaciones: 'Incluye una maleta documentada de 23 kg por persona.' },
     { reserva_id: r[2].id, tipo: 'traslado', titulo: 'Traslado al hotel', fecha: dia(9), hora: '12:00', desde: 'Aeropuerto de Cancún', hasta: 'Hotel Playa Coral', direccion: 'Salida de la terminal 3, módulo de Traslados Caribe', telefono: '998 000 2030', indicaciones: 'El chofer lleva un letrero con tu apellido.' },
     { reserva_id: r[1].id, tipo: 'hotel', titulo: 'Hotel Playa Coral', fecha: dia(9), hora: '15:00', fecha_fin: dia(14), hora_fin: '12:00', direccion: 'Zona Hotelera, Cancún, Quintana Roo', telefono: '998 000 7151', indicaciones: 'Todo incluido. Habitación familiar.' },

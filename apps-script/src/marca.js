@@ -22,7 +22,8 @@ function contraste(a, b) {
 /** Aclara u oscurece un color, sin cambiarle el tono, hasta que se lea sobre el otro. */
 function legible(color, sobre, minimo, paso) {
   var c = hsl(color), l = c[2], r = color;
-  while (contraste(r, sobre) < minimo && l > 0 && l < 1) { l += paso; r = deHsl(c[0], c[1], l); }
+  // Se detiene al llegar a negro o a blanco. Empezar en uno de ellos también cuenta: antes, un color blanco dejaba las letras invisibles.
+  while (contraste(r, sobre) < minimo && (paso > 0 ? l < 1 : l > 0)) { l += paso; r = deHsl(c[0], c[1], l); }
   return r;
 }
 /** Todos los colores de la interfaz salen del principal y el acento. Los del diseño original ya están en estilos.css. */

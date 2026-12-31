@@ -9,8 +9,8 @@ Se instala en la cuenta de Google de la dueña de la agencia: la cuenta que publ
 
 1. Copia todo `dist/Codigo.gs`.
 2. Abre https://script.google.com/create, borra lo que trae, pega el código y guarda.
-3. **Implementar > Nueva implementación > Aplicación web**. Ejecutar como: **Yo**. Acceso: **Cualquier usuario** (sin exigir cuenta de Google, para que abran los enlaces de los viajeros). Autoriza.
-4. Abre la dirección `/exec` con la misma cuenta. La primera visita crea la hoja "Agencia de viajes - Base de datos", vacía, y pide los datos de la agencia.
+3. **Implementar > Nueva implementación > Aplicación web**. Ejecutar como: **Yo**. Acceso: **Cualquier usuario con cuenta de Google** (los clientes no entran: reciben PDF). Autoriza.
+4. Abre la dirección `/exec` con la misma cuenta. La primera visita crea la hoja "AMMA Travel - Base de datos", vacía, y pide los datos de la agencia.
 
 Para actualizar: pega el código nuevo en el mismo proyecto y usa **Administrar implementaciones > editar > Nueva versión**. La dirección y los datos se conservan.
 
@@ -21,8 +21,10 @@ Para actualizar: pega el código nuevo en el mismo proyecto y usa **Administrar 
 - `src/pantallas.js`: cada pantalla y los cálculos que muestran (por atender, revisión del viaje, calendario).
 - `src/estilos.css`: colores, letras y acomodo en computadora, celular e impresión.
 - `src/controles.js`: listas con búsqueda, calendario, montos y cantidades. El campo original sigue en el formulario, invisible, y guarda el valor.
-- `src/itinerario.js`: qué recibe cada viajero. Va en el servidor y en la pantalla, así la vista previa y el enlace muestran lo mismo.
-- `src/viajero.js`: la hoja del viajero, el editor del itinerario y los enlaces.
+- `src/itinerario.js`: qué recibe cada viajero en su PDF.
+- `src/planes.js`: paquetes con precio fijo. Al cotizarlos, el precio se reparte entre los servicios según su costo y el cliente ve un solo total.
+- `src/pdf.js`: arma los PDF (cotización, plan e itinerario) en el navegador, sin librerías ni servicios de fuera.
+- `src/viajero.js`: la hoja del viajero, y el editor del itinerario.
 - `src/finanzas.js`: panel de la dueña. Utilidad = precio de venta − costo del proveedor + comisión que paga el proveedor. El total del viaje sigue a los precios de sus reservas; una reserva cancelada deja de sumar.
 - `src/recordatorios.js`: a quién toca escribirle y el mensaje de cada caso. Abre WhatsApp con el texto; no envía nada por su cuenta. La hoja `recordatorios` guarda lo ya abierto u omitido.
 - `src/marca.js`: Configuración > Personalización. Logo y colores de la agencia; de los dos colores elegidos salen todos los demás, corregidos para que se lean. El logo se achica en el navegador y se guarda en la hoja.
@@ -37,7 +39,7 @@ Para actualizar: pega el código nuevo en el mismo proyecto y usa **Administrar 
 |---|---|
 | Quién ve la hoja | Solo la cuenta que publicó. La app se ejecuta como esa cuenta, así que nadie más necesita permiso. |
 | Entrar | La cuenta que publicó entra sola. También puede ponerse una contraseña en Mi cuenta, para su teléfono. Los demás usan correo y contraseña, porque en cuentas de Gmail Google no le dice a la app quién la visita. |
-| Enlace del viajero | `/exec?i=clave`, una clave al azar por viajero y viaje. La página recibe solo ese itinerario: sin precios, notas, pasaportes ni datos de otros pasajeros. No da entrada al sistema. Se apaga o se cambia cuando se quiera, y deja de abrir si el viaje se cancela o 30 días después del regreso. |
+| Datos reservados | A quien no es la dueña el servidor no le manda costos, comisiones ni pagos a proveedores (`RESERVADO_`), y conserva el costo que ya había si intenta cambiarlo. |
 | Contraseñas | Derivadas con sal y una clave secreta, en las propiedades del script, no en la hoja. La sesión dura 6 horas sin uso. |
 | Guardados simultáneos | `LockService`: uno a la vez. Si dos personas editan el mismo registro, la segunda recibe un aviso. |
 | Roles | Solo la dueña ve Finanzas, cambia precios y comisiones, registra pagos a proveedores, administra usuarios y edita la agencia. |

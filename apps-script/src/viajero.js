@@ -1,4 +1,4 @@
-// ===== Itinerario: lo que ve el viajero y dónde lo arma la agencia =====
+// ===== Itinerario: la hoja de cada viajero y dónde la arma la agencia. Al viajero le llega como PDF =====
 var PARTE = { vuelo: 'Vuelo', hotel: 'Hospedaje', traslado: 'Traslado', tour: 'Actividad', seguro: 'Seguro', otro: 'Otro' };
 /** Qué se pregunta de cada tipo. inicio y fin llevan [etiqueta, fecha, hora]. */
 var CAMPOS_PARTE = {
@@ -67,20 +67,8 @@ function hojaViajero(d, a) {
 }
 function nombrePdf(d) { return 'Itinerario ' + d.destino.split(/[,:(]/)[0].trim() + ', ' + d.viajero; }
 
-/** Página que abre el enlace. Aquí no arranca el sistema ni se pide sesión. */
-function abrirViajero() {
-  var d = VIAJERO, a = Object.assign({ nombre: 'Tu agencia de viajes' }, MARCA || {}, d.agencia || {});
-  aplicarMarca(a);
-  if (d.cerrado) {
-    $('#app').innerHTML = '<main class="entrada"><div class="vista">' + escena('') + '</div><div class="cuerpo">' + logoHtml(a) + '<h1>' + (d.fallo ? 'No se pudo abrir tu itinerario' : 'Este enlace ya no está disponible') + '</h1><p>' + (d.fallo ? 'Intenta de nuevo en un momento.' : 'Pide a ' + esc(a.nombre) + ' el enlace más reciente de tu viaje.') + '</p><p>' + [a.telefono && llamable(a.telefono), a.correo && esc(a.correo)].filter(Boolean).join('<br>') + '</p></div></main>';
-    return;
-  }
-  $('#app').innerHTML = '<main class="hoja-publica"><div class="no-imprimir barra-viajero"><span>Guárdalo para tenerlo sin internet.</span><button type="button" class="boton" data-imprimir="' + esc(nombrePdf(d)) + '">Guardar PDF</button></div>' + hojaViajero(d, a) + '</main>';
-}
-
 // ===== Lado de la agencia =====
 function partesViaje(id) { return partesDe_(tabla, id); }
-function enlaceDe(x) { return (INFO.direccion || 'https://script.google.com/macros/s/tu-sistema/exec') + '?i=' + x.enlace; }
 function parteCorta(p) { return p.tipo === 'vuelo' ? [p.titulo, p.numero].filter(Boolean).join(' ') + (p.desde && p.hasta ? ', ' + p.desde + ' a ' + p.hasta : '') : p.titulo; }
 
 PANTALLAS.itinerario = function (id) {
@@ -98,7 +86,7 @@ PANTALLAS.itinerario = function (id) {
   var dias_ = {}, orden = [];
   partes.forEach(function (p) { var k = p.fecha || ''; if (!dias_[k]) { dias_[k] = []; orden.push(k); } dias_[k].push(p); });
   var html = encabezado('Itinerario, ' + esc(e.destino), ir('expediente/' + id, 'Expediente ' + esc(e.folio)) + ', ' + rango(e), van.length ? ir('viajero/' + van[0].id, 'Ver como viajero', 'boton sec') : '');
-  html += '<div class="cifras">' + cifra('Partes del itinerario', partes.length, partes.length ? '' : 'Tráelas de las reservas') + cifra('Con datos por completar', huecos, huecos ? 'El viajero vería “por definir”' : partes.length ? 'Todo completo' : '', '', huecos ? 'ambar' : '') + cifra('Viajeros', van.length, 'Se eligen en el expediente') + cifra('Enlaces activos', van.filter(function (x) { return x.enlace; }).length, 'Dejan de abrir ' + DIAS_DESPUES_ + ' días después del regreso') + '</div>';
+  html += '<div class="cifras">' + cifra('Partes del itinerario', partes.length, partes.length ? '' : 'Tráelas de las reservas') + cifra('Con datos por completar', huecos, huecos ? 'El viajero vería “por definir”' : partes.length ? 'Todo completo' : '', '', huecos ? 'ambar' : '') + cifra('Viajeros', van.length, 'Se eligen en el expediente') + '</div>';
   html += '<div class="rejilla r32"><div class="rejilla" style="align-content:start">' +
     tarjeta('Día por día', (sueltas.length ? '<div class="traer"><span>' + (sueltas.length === 1 ? 'Hay 1 reserva que no está en el itinerario.' : 'Hay ' + sueltas.length + ' reservas que no están en el itinerario.') + '</span>' + boton('Traer de las reservas', 'armarItinerario', { expediente_id: id }, 'boton') + '</div>' : '') +
       (orden.map(function (k) { return '<h3 class="fecha-parte">' + (k ? diaLargo(k) : 'Sin fecha') + '</h3><ol class="partes">' + dias_[k].map(fila).join('') + '</ol>'; }).join('') || (sueltas.length ? '' : '<p class="vacio">Agrega el primer vuelo, hotel o actividad.</p>')) +
@@ -106,17 +94,15 @@ PANTALLAS.itinerario = function (id) {
     tarjeta('Documentos y recomendaciones', forma('avisos-viaje', 'editarAvisosViaje', { id: id, v: e.actualizado_en }, 1,
       area('Documentos que debe llevar, uno por renglón', 'documentos', e.documentos) + '<div class="sugeridos todo">' + DOCS.map(function (x) { return '<button type="button" data-suma="' + esc(x) + '">' + icono('mas') + esc(x) + '</button>'; }).join('') + '</div>' +
       area('Recomendaciones, una por renglón', 'recomendaciones', e.recomendaciones) + '<p class="menor todo">Lo ven todos los viajeros. No escribas aquí números de pasaporte ni datos de una sola persona.</p>' + enviar('Guardar textos', 'sec'))) + '</div>' +
-    '<div>' + tarjeta('Enlaces para los viajeros', '<p class="menor">Cada enlace abre sin cuenta ni contraseña. Quien lo tenga puede ver ese itinerario, así que mándalo solo a su viajero.</p>' + lista(van.map(function (x) {
-      var p = uno('pasajeros', x.pasajero_id) || {}, url = x.enlace && enlaceDe(x), tel = whats(cl.telefono);
-      return '<li class="enlace"><div class="fila"><b>' + esc(p.nombre) + '</b>' + ir('viajero/' + x.id, 'Ver y guardar PDF') + '</div>' + (x.enlace ? '<input class="suelto" readonly aria-label="Enlace de ' + esc(p.nombre) + '" value="' + esc(url) + '"><div class="acciones"><button type="button" class="boton" data-copia="' + esc(url) + '">Copiar enlace</button><a class="boton sec" target="_blank" rel="noopener" href="' + (tel || 'https://wa.me/') + '?text=' + esc(encodeURIComponent('Hola, este es el itinerario de ' + p.nombre + ' para su viaje a ' + e.destino + ':\n' + url)) + '">' + icono('chat') + 'WhatsApp</a>' +
-        boton('Desactivar', 'enlaceViajero', { id: x.id, activo: false }, 'liga tenue', 'data-confirma="El enlace de ' + esc(esc(p.nombre)) + ' dejará de abrir. Después puedes crear uno nuevo."') + '</div>' : boton('Crear enlace', 'enlaceViajero', { id: x.id, activo: true })) + '</li>';
-    }), 'Marca quién viaja en el expediente.') + (e.estado === 'cancelado' ? '<p class="rojo">El viaje está cancelado: los enlaces no abren.</p>' : '')) + '</div></div>';
+    '<div>' + tarjeta('PDF para cada viajero', '<p class="menor">Cada PDF lleva solo lo de esa persona, sin precios. Tú lo mandas: el cliente no entra al sistema.</p>' + lista(van.map(function (x) {
+      return '<li><div class="fila"><b>' + esc(nombreDe('pasajeros', x.pasajero_id)) + '</b><div class="acciones">' + ir('viajero/' + x.id, 'Ver', 'liga') + botonPdf('itinerario:' + x.id, 'PDF') + '</div></div></li>';
+    }), 'Marca quién viaja en el expediente.')) + '</div></div>';
   return html;
 };
 
 PANTALLAS.viajero = function (id) {
   var x = uno('expediente_pasajeros', id), d = x && paqueteItinerario_(tabla, x); if (!d) return noEsta();
-  return '<div class="no-imprimir encabezado" style="max-width:800px;margin:0 auto 14px">' + ir('itinerario/' + x.expediente_id, 'Volver al itinerario') + '<button type="button" class="boton" data-imprimir="' + esc(nombrePdf(d)) + '">Guardar PDF</button></div>' + hojaViajero(d, marca());
+  return '<div class="no-imprimir encabezado" style="max-width:800px;margin:0 auto 14px">' + ir('itinerario/' + x.expediente_id, 'Volver al itinerario') + botonPdf('itinerario:' + id, 'PDF para el viajero') + '</div>' + hojaViajero(d, marca());
 };
 
 VENTANAS.parte = function (cual) {
@@ -130,18 +116,8 @@ VENTANAS.parte = function (cual) {
     '<div class="todo acciones"><button type="button" class="boton sec" data-cerrar>Cancelar</button><button class="boton">Guardar</button></div>');
 };
 
-function copiar(texto) {
-  var aMano = function () {
-    var t = document.createElement('textarea'); t.value = texto; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select();
-    var bien = false; try { bien = document.execCommand('copy'); } catch (e) {} t.remove(); return bien;
-  };
-  // Dentro de la página de Google el navegador puede negar el portapapeles moderno.
-  var p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(texto).then(function () { return true; }, aMano) : Promise.resolve(aMano());
-  p.then(function (bien) { globo(bien ? 'Enlace copiado' : 'No se pudo copiar. Selecciona el enlace y cópialo a mano.', !bien); });
-}
 document.addEventListener('click', function (ev) {
-  var b = ev.target.closest('[data-copia],[data-suma]'); if (!b) return;
-  if (b.dataset.copia) { if (window.DEMOSTRACION) globo('En tu sistema aquí se copia el enlace del viajero.'); else copiar(b.dataset.copia); return; }
+  var b = ev.target.closest('[data-suma]'); if (!b) return;
   var t = b.form.elements.documentos;
   if (renglones(t.value).indexOf(b.dataset.suma) >= 0) return;
   t.value = t.value.replace(/\s+$/, '') + (t.value.trim() ? '\n' : '') + b.dataset.suma;

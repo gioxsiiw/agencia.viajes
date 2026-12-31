@@ -50,5 +50,6 @@ function claveDestino(destino) {
 }
 /** Etiqueta de equipaje con la clave del destino. */
 function etiqueta(destino, clase) { return '<span class="tag ' + (clase || '') + '" style="' + tinta(destino) + '" aria-hidden="true">' + (claveDestino(destino) || icono('vuelo')) + '</span>'; }
-/** Marca del sistema: la etiqueta de equipaje con su eco. Es el mismo dibujo de icono/favicon.svg. */
-var SELLO = '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-38 32 32)" stroke-linejoin="round"><path d="M12 32L21 21H51V43H21z" style="fill:var(--eco);stroke:var(--eco)" stroke-width="19"/><path d="M12 32L21 21H51V43H21z" style="fill:var(--rosa);stroke:var(--rosa)" stroke-width="10"/><path d="M12 32L21 21H51V43H21z" style="fill:var(--cempa);stroke:var(--cempa)" stroke-width="2"/><circle cx="23" cy="32" r="3.8" style="fill:var(--rosa)"/></g></svg>';
+/** Marca del sistema mientras la agencia pone su logo: un avión con su eco. Es el mismo dibujo de icono/favicon.svg. */
+var AVION = 'M32 9C34.6 9 36 13 36 17V25L55 37V42L36 36.5V47L42 52V55.5L32 52.8L22 55.5V52L28 47V36.5L9 42V37L28 25V17C28 13 29.4 9 32 9Z';
+var SELLO = '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(45 32 32)" stroke-linejoin="round"><path d="' + AVION + '" style="fill:var(--eco);stroke:var(--eco)" stroke-width="9"/><path d="' + AVION + '" style="fill:var(--cempa);stroke:var(--rosa)" stroke-width="3.5" paint-order="stroke"/></g></svg>';
