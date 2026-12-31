@@ -16,7 +16,7 @@ var VUELTAS_CLAVE_ = 400;
 // Tipos de columna: t = texto (también fechas AAAA-MM-DD), n = número, b = sí/no
 var COMUN_ = { creado_en: 't', actualizado_en: 't' };
 // Al agregar columnas a TABLAS_ hay que subir este número: las hojas ya creadas las reciben en la siguiente visita.
-var ESQUEMA_ = '2';
+var ESQUEMA_ = '3';
 var TABLAS_ = {
   agencia: { id: 't', nombre: 't', telefono: 't', correo: 't', logo: 't', logo_solo: 't', color: 't', acento: 't' },
   perfiles: { id: 't', nombre: 't', correo: 't', rol: 't', activo: 'b' },
@@ -25,8 +25,9 @@ var TABLAS_ = {
   proveedores: { id: 't', nombre: 't', tipo: 't', contacto: 't', telefono: 't', correo: 't' },
   cotizaciones: { id: 't', folio: 't', cliente_id: 't', asesor_id: 't', destino: 't', fecha_inicio: 't', fecha_fin: 't', adultos: 'n', menores: 'n', estado: 't', version: 'n', cotizacion_origen_id: 't', vigencia: 't', notas: 't' },
   cotizacion_servicios: { id: 't', cotizacion_id: 't', tipo: 't', descripcion: 't', proveedor_id: 't', fecha: 't', cantidad: 'n', costo_unitario: 'n', precio_unitario: 'n', orden: 'n' },
-  expedientes: { id: 't', folio: 't', cotizacion_id: 't', cliente_id: 't', asesor_id: 't', destino: 't', fecha_inicio: 't', fecha_fin: 't', estado: 't', total: 'n', notas: 't' },
-  expediente_pasajeros: { id: 't', expediente_id: 't', pasajero_id: 't' },
+  expedientes: { id: 't', folio: 't', cotizacion_id: 't', cliente_id: 't', asesor_id: 't', destino: 't', fecha_inicio: 't', fecha_fin: 't', estado: 't', total: 'n', notas: 't', documentos: 't', recomendaciones: 't' },
+  expediente_pasajeros: { id: 't', expediente_id: 't', pasajero_id: 't', enlace: 't' },
+  itinerario: { id: 't', expediente_id: 't', reserva_id: 't', pasajero_id: 't', tipo: 't', titulo: 't', numero: 't', fecha: 't', hora: 't', fecha_fin: 't', hora_fin: 't', desde: 't', hasta: 't', direccion: 't', telefono: 't', indicaciones: 't' },
   reservas: { id: 't', expediente_id: 't', tipo: 't', descripcion: 't', proveedor_id: 't', localizador: 't', estado: 't', costo: 'n', fecha_servicio: 't', fecha_limite_pago: 't' },
   pagos_cliente: { id: 't', expediente_id: 't', monto: 'n', fecha: 't', metodo: 't', referencia: 't', registrado_por: 't' },
   pagos_proveedor: { id: 't', reserva_id: 't', monto: 'n', fecha: 't', metodo: 't', referencia: 't', registrado_por: 't' }
@@ -48,16 +49,42 @@ var OPCIONES_ = {
 
 var FAVICON_ = 'https://raw.githubusercontent.com/gioxsiiw/agencia.viajes/5452efb702af6f4572b46c285893f7648b15553c/apps-script/icono/favicon.png';
 
-function doGet() {
-  var marca = marcaPublica_();
+function doGet(e) {
+  var marca = marcaPublica_(), enlace = e && e.parameter && e.parameter.i;
+  var viajero = enlace ? itinerarioPublico_(enlace) : null;
   // La marca viaja dentro de la página para que abra ya con los colores de la agencia, también en la pantalla de entrada.
-  var html = INTERFAZ_.replace('/*marca*/null', function () { return JSON.stringify(marca).replace(/[<\u2028\u2029]/g, function (c) { return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4); }); });
+  var html = ponerDato_(ponerDato_(INTERFAZ_, '/*marca*/null', marca), '/*viajero*/null', viajero);
+  var nombre = marca && marca.nombre !== 'Mi agencia' ? marca.nombre : 'Agencia de viajes';
   var pagina = HtmlService.createHtmlOutput(html)
-    .setTitle(marca && marca.nombre !== 'Mi agencia' ? marca.nombre : 'Agencia de viajes')
+    .setTitle(viajero ? 'Itinerario de viaje, ' + nombre : nombre)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   // Google solo acepta el ícono de la pestaña como dirección pública de una imagen. Si un día no responde, el sistema abre igual.
-  try { pagina.setFaviconUrl(FAVICON_); } catch (e) {}
+  try { pagina.setFaviconUrl(FAVICON_); } catch (x) {}
   return pagina;
+}
+
+function ponerDato_(html, donde, dato) {
+  return html.replace(donde, function () { return JSON.stringify(dato).replace(/[<\u2028\u2029]/g, function (c) { return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4); }); });
+}
+
+/** Lo que abre un enlace de viajero. Un enlace equivocado, desactivado o vencido recibe siempre la misma respuesta. */
+function itinerarioPublico_(enlace) {
+  var r = { cerrado: true };
+  try {
+    if (!propiedades_().getProperty('BASE_ID')) return r;
+    CTX_ = nuevoContexto_();
+    actualizarBase_();
+    var a = buscar_('agencia', 'agencia') || {};
+    r.agencia = { telefono: a.telefono, correo: a.correo };
+    if (!/^[0-9a-f]{32}$/.test(String(enlace))) return r;
+    var lugar = donde_('expediente_pasajeros', 'enlace', String(enlace))[0], e = lugar && buscar_('expedientes', lugar.expediente_id);
+    if (!e || e.estado === 'cancelado') return r;
+    var fin = e.fecha_fin || e.fecha_inicio;
+    if (fin && fin < hoy_(-DIAS_DESPUES_)) return r;
+    var p = paqueteItinerario_(todas_, lugar);
+    if (p) { p.agencia = r.agencia; return p; }
+  } catch (x) { console.error(x && x.stack || x); r.fallo = true; }
+  return r;
 }
 
 /** Lo que cualquiera puede ver sin entrar: nombre, logo y colores. Nada más de la agencia. */
@@ -156,13 +183,14 @@ function prepararBase_() {
   });
 }
 
-/** Una versión nueva del sistema puede traer columnas nuevas: se agregan al final, sin tocar lo que ya hay. */
+/** Una versión nueva del sistema puede traer hojas o columnas nuevas: se agregan al final, sin tocar lo que ya hay. */
 function actualizarBase_() {
   var p = propiedades_();
   if (!p.getProperty('BASE_ID') || p.getProperty('ESQUEMA') === ESQUEMA_) return;
   conCandado_(function () {
     if (p.getProperty('ESQUEMA') === ESQUEMA_) return;
     Object.keys(TABLAS_).forEach(function (t) {
+      if (!libro_().getSheetByName(t)) { crearHoja_(libro_(), t); return; }
       var hoja = hoja_(t), titulos = hoja.getDataRange().getValues()[0].map(String);
       var faltan = Object.keys(TABLAS_[t]).filter(function (c) { return titulos.indexOf(c) < 0; });
       if (!faltan.length) return;
@@ -400,6 +428,8 @@ function paqueteInicial_() {
   var datos = {};
   Object.keys(TABLAS_).forEach(function (t) { datos[t] = todas_(t); });
   var r = { ok: true, perfil_id: CTX_.perfil.id, propietario: esPropietario_(), ejemplo: propiedades_().getProperty('EJEMPLO') === '1', datos: datos };
+  // La dirección del propio sistema, para armar los enlaces de los viajeros.
+  try { r.direccion = ScriptApp.getService().getUrl(); } catch (e) {}
   if (r.propietario && CTX_.perfil.rol === 'duena') r.hoja = libro_().getUrl();
   return r;
 }
@@ -427,6 +457,12 @@ function fecha_(d, campo, nombre) {
   return s;
 }
 
+function hora_(d, campo, nombre) {
+  var s = texto_(d, campo, nombre);
+  if (s && !/^([01]\d|2[0-3]):[0-5]\d$/.test(s)) falla_('Revisa la hora: ' + nombre + '.');
+  return s;
+}
+
 function numero_(d, campo, nombre, minimo, entero) {
   var bruto = String(d[campo] == null ? '' : d[campo]).replace(/,/g, '').trim();
   var n = Number(bruto);
@@ -450,7 +486,7 @@ function color_(d, campo) {
 
 function proveedor_(d) { return d.proveedor_id ? buscar_('proveedores', String(d.proveedor_id), 'el proveedor').id : null; }
 function redondear_(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
-function hoy_() { return Utilities.formatDate(new Date(), ZONA_, 'yyyy-MM-dd'); }
+function hoy_(mas) { return Utilities.formatDate(new Date(Date.now() + (mas || 0) * 864e5), ZONA_, 'yyyy-MM-dd'); }
 function suma_(lista, valor) { return redondear_(lista.reduce(function (s, x) { return s + valor(x); }, 0)); }
 
 function datosCliente_(d) {
@@ -484,6 +520,46 @@ function datosPago_(d) {
     monto: numero_(d, 'monto', 'el monto', 0.01), fecha: fecha_(d, 'fecha', 'fecha del pago') || hoy_(),
     metodo: opcion_(d, 'metodo', 'metodo_pago', 'transferencia'), referencia: texto_(d, 'referencia', 'la referencia'), registrado_por: CTX_.perfil.id
   };
+}
+
+function datosParte_(d, expediente) {
+  var r = {
+    tipo: opcion_(d, 'tipo', 'tipo_servicio', 'otro'), titulo: texto_(d, 'titulo', 'el nombre', true), numero: texto_(d, 'numero', 'el número', false, 60),
+    fecha: fecha_(d, 'fecha', 'fecha'), hora: hora_(d, 'hora', 'inicio'), fecha_fin: fecha_(d, 'fecha_fin', 'fecha final'), hora_fin: hora_(d, 'hora_fin', 'final'),
+    desde: texto_(d, 'desde', 'el origen'), hasta: texto_(d, 'hasta', 'el destino'), direccion: texto_(d, 'direccion', 'la dirección', false, 500), telefono: texto_(d, 'telefono', 'el teléfono', false, 60),
+    indicaciones: texto_(d, 'indicaciones', 'las indicaciones', false, 2000), reserva_id: null, pasajero_id: null
+  };
+  if (r.fecha && r.fecha_fin && r.fecha_fin < r.fecha) falla_('La fecha final no puede ser antes de la inicial.');
+  if (d.reserva_id) {
+    if (buscar_('reservas', d.reserva_id, 'la reserva').expediente_id !== expediente) falla_('Esa reserva es de otro viaje.');
+    r.reserva_id = d.reserva_id;
+  }
+  if (d.pasajero_id) {
+    if (!donde_('expediente_pasajeros', 'expediente_id', expediente).some(function (x) { return x.pasajero_id === d.pasajero_id; })) falla_('Esa persona no viaja en este expediente.');
+    r.pasajero_id = d.pasajero_id;
+  }
+  return r;
+}
+
+/** Convierte una reserva en partes del itinerario. Un viaje redondo da dos: la ida y el regreso. */
+function partesDeReserva_(r, e) {
+  var base = { expediente_id: e.id, reserva_id: r.id, tipo: r.tipo, titulo: r.descripcion, fecha: r.fecha_servicio }, prov = r.proveedor_id && buscar_('proveedores', r.proveedor_id);
+  var con = function (mas) { var o = {}; [base, mas].forEach(function (x) { Object.keys(x).forEach(function (k) { o[k] = x[k]; }); }); return o; };
+  if (r.tipo === 'hotel') {
+    var n = /(\d+)\s*noches?/i.exec(r.descripcion), sale = e.fecha_fin;
+    if (n && r.fecha_servicio) sale = new Date(Date.parse(r.fecha_servicio + 'T00:00:00Z') + Math.min(+n[1], 365) * 864e5).toISOString().slice(0, 10);
+    return [con({ fecha_fin: sale && r.fecha_servicio && sale < r.fecha_servicio ? null : sale })];
+  }
+  if (r.tipo !== 'vuelo' && r.tipo !== 'traslado') return [base];
+  var tramos = [], busca = /\b([A-Z]{3})\s*[-–—\/]\s*([A-Z]{3})\b/g, m, redondo = /redondo|regreso|ida y vuelta/i.test(r.descripcion);
+  while ((m = busca.exec(r.descripcion))) tramos.push([m[1], m[2]]);
+  if (tramos.length === 1 && redondo) tramos.push([tramos[0][1], tramos[0][0]]);
+  var ida = tramos[0] || [], vuelta = tramos[1] || [];
+  // Los vuelos ya dicen quién vuela; en lo demás se conserva lo que escribió la agencia.
+  var nombre = r.tipo === 'vuelo' && prov ? prov.nombre : r.descripcion;
+  if (!redondo && tramos.length < 2) return [con({ titulo: nombre, desde: ida[0], hasta: ida[1] })];
+  return [con({ titulo: r.tipo === 'vuelo' ? nombre : 'Traslado de ida', desde: ida[0], hasta: ida[1], indicaciones: r.tipo === 'vuelo' ? null : r.descripcion }),
+    con({ titulo: r.tipo === 'vuelo' ? nombre : 'Traslado de regreso', desde: vuelta[0], hasta: vuelta[1], indicaciones: r.tipo === 'vuelo' ? null : r.descripcion, fecha: e.fecha_fin })];
 }
 
 function cotizacionEditable_(id) {
@@ -615,6 +691,30 @@ var ACCIONES_ = {
     }, d.v);
   } },
 
+  armarItinerario: { hacer: function (d) {
+    var e = buscar_('expedientes', d.expediente_id, 'el expediente'), ya = {};
+    donde_('itinerario', 'expediente_id', e.id).forEach(function (p) { ya[p.reserva_id] = 1; });
+    var nuevas = [];
+    donde_('reservas', 'expediente_id', e.id).forEach(function (r) { if (r.estado !== 'cancelada' && !ya[r.id]) nuevas = nuevas.concat(partesDeReserva_(r, e)); });
+    if (!nuevas.length) falla_('Todas las reservas ya están en el itinerario.');
+    insertar_('itinerario', nuevas);
+  } },
+  crearParte: { hacer: function (d) {
+    var e = buscar_('expedientes', d.expediente_id, 'el expediente'), p = datosParte_(d, e.id);
+    p.expediente_id = e.id;
+    insertar_('itinerario', [p]);
+  } },
+  editarParte: { hacer: function (d) { editar_('itinerario', d.id, datosParte_(d, buscar_('itinerario', d.id, 'esa parte del itinerario').expediente_id), d.v); } },
+  quitarParte: { hacer: function (d) { buscar_('itinerario', d.id, 'esa parte del itinerario'); borrar_('itinerario', [d.id]); } },
+  editarAvisosViaje: { hacer: function (d) {
+    editar_('expedientes', d.id, { documentos: texto_(d, 'documentos', 'los documentos', false, 3000), recomendaciones: texto_(d, 'recomendaciones', 'las recomendaciones', false, 5000) }, d.v);
+  } },
+  /** Cada viajero tiene su enlace. Activarlo de nuevo da uno distinto: el anterior ya no abre. */
+  enlaceViajero: { hacer: function (d) {
+    buscar_('expediente_pasajeros', d.id, 'el viajero');
+    editar_('expediente_pasajeros', d.id, { enlace: d.activo ? Utilities.getUuid().replace(/-/g, '') : null });
+  } },
+
   crearPagoCliente: { hacer: function (d) {
     var p = datosPago_(d);
     p.expediente_id = buscar_('expedientes', d.expediente_id, 'el expediente').id;
@@ -694,6 +794,7 @@ var ACCIONES_ = {
       quitar('cotizacion_servicios', function (x) { return cotizaciones[x.cotizacion_id]; }),
       quitar('expedientes', function (x) { return clientes[x.cliente_id]; }, expedientes),
       quitar('expediente_pasajeros', function (x) { return expedientes[x.expediente_id]; }),
+      quitar('itinerario', function (x) { return expedientes[x.expediente_id]; }),
       quitar('reservas', function (x) { return expedientes[x.expediente_id]; }, reservas),
       quitar('pagos_cliente', function (x) { return expedientes[x.expediente_id]; }),
       quitar('pagos_proveedor', function (x) { return reservas[x.reserva_id]; })
@@ -711,6 +812,38 @@ function datosProveedor_(d) {
   return { nombre: texto_(d, 'nombre', 'el nombre', true), tipo: opcion_(d, 'tipo', 'tipo_proveedor', 'otro'), contacto: texto_(d, 'contacto', 'el contacto'), telefono: texto_(d, 'telefono', 'el teléfono'), correo: correo_(d) };
 }
 
+// ===== Itinerario del viajero =====
+// Este archivo va en el servidor y también en la pantalla: así la vista previa y el enlace muestran exactamente lo mismo.
+var DIAS_DESPUES_ = 30; // el enlace deja de abrir estos días después del regreso
+
+/** Una parte ligada a una reserva cancelada deja de mostrarse. El localizador siempre sale de la reserva. */
+function partesDe_(tabla, expediente, pasajero) {
+  var res = {};
+  tabla('reservas').forEach(function (r) { if (r.expediente_id === expediente) res[r.id] = r; });
+  return tabla('itinerario').filter(function (p) {
+    var r = p.reserva_id && res[p.reserva_id];
+    return p.expediente_id === expediente && !(r && r.estado === 'cancelada') && (pasajero === undefined || !p.pasajero_id || p.pasajero_id === pasajero);
+  }).sort(function (a, b) {
+    var x = (a.fecha || '9999') + (a.hora || '99'), y = (b.fecha || '9999') + (b.hora || '99');
+    return x < y ? -1 : x > y ? 1 : 0;
+  });
+}
+
+/** Todo lo que recibe un viajero, y nada más: sin precios, sin notas internas y sin datos de los demás pasajeros. */
+function paqueteItinerario_(tabla, lugar) {
+  var uno = function (t, id) { return tabla(t).filter(function (x) { return x.id === id; })[0]; };
+  var e = uno('expedientes', lugar.expediente_id), p = uno('pasajeros', lugar.pasajero_id);
+  if (!e || !p) return null;
+  return {
+    viajero: p.nombre, folio: e.folio, destino: e.destino, fecha_inicio: e.fecha_inicio, fecha_fin: e.fecha_fin, documentos: e.documentos, recomendaciones: e.recomendaciones,
+    partes: partesDe_(tabla, e.id, p.id).map(function (x) {
+      var r = x.reserva_id && uno('reservas', x.reserva_id), o = { localizador: r ? r.localizador : null };
+      ['tipo', 'titulo', 'numero', 'fecha', 'hora', 'fecha_fin', 'hora_fin', 'desde', 'hasta', 'direccion', 'telefono', 'indicaciones'].forEach(function (c) { o[c] = x[c]; });
+      return o;
+    })
+  };
+}
+
 // ===== Datos de ejemplo =====
 // Personas y reservas inventadas. Las fechas se calculan a partir de hoy y los ids empiezan con "ej-".
 
@@ -719,7 +852,7 @@ function datosDeEjemplo_(asesor) {
   var dia = function (n) { return new Date(Date.UTC(base[0], base[1] - 1, base[2] + n)).toISOString().slice(0, 10); };
   var momento = function (n) { return dia(n) + 'T18:00:00.000Z'; };
   var id = function () { return 'ej-' + ('0000' + (++sec)).slice(-4); };
-  var t = { proveedores: [], clientes: [], pasajeros: [], cotizaciones: [], cotizacion_servicios: [], expedientes: [], expediente_pasajeros: [], reservas: [], pagos_cliente: [], pagos_proveedor: [] };
+  var t = { proveedores: [], clientes: [], pasajeros: [], cotizaciones: [], cotizacion_servicios: [], expedientes: [], expediente_pasajeros: [], reservas: [], itinerario: [], pagos_cliente: [], pagos_proveedor: [] };
   var prov = {}, cli = {}, pax = {};
   // Algunos cumplen años en los próximos días para que se vea el aviso de cumpleaños.
   var nacio = function (i, j) { return (1968 + (i * 7 + j * 5) % 35) + dia(j === 0 && i % 3 === 0 ? 6 + i * 2 : 60 + i * 23 + j * 41).slice(4).replace('-02-29', '-02-28'); };
@@ -872,8 +1005,26 @@ function datosDeEjemplo_(asesor) {
     ['vuelo', 'Vuelo redondo GDL–NRT', 'aero', 0, 2, 32000, 36500],
     ['tour', 'Circuito Japón, 12 días', 'euro', 1, 2, 61000, 70000]
   ]);
+  itinerarioDeEjemplo_(t, dia, id, momento(-9));
   t.cotizaciones.forEach(function (c) { delete c.servicios; });
   return t;
+}
+
+/** El viaje a Cancún trae su itinerario completo. Los datos son inventados. */
+function itinerarioDeEjemplo_(t, dia, id, creado) {
+  var e = t.expedientes[0], r = t.reservas.filter(function (x) { return x.expediente_id === e.id; }), van = t.expediente_pasajeros.filter(function (x) { return x.expediente_id === e.id; });
+  e.documentos = 'Identificación oficial vigente\nPase de abordar\nConfirmación del hotel\nPóliza del seguro de viaje\nActa de nacimiento de los menores';
+  e.recomendaciones = 'Llega al aeropuerto dos horas antes de tu vuelo.\nUsa bloqueador biodegradable: algunos parques no permiten otro.\nEl hotel pide una tarjeta para el depósito de garantía.\nLleva repelente y zapatos para agua.';
+  van[0].enlace = Utilities.getUuid().replace(/-/g, '');
+  [{ reserva_id: r[0].id, tipo: 'vuelo', titulo: 'Vuelos Nube', numero: 'VN 2104', fecha: dia(9), hora: '07:15', fecha_fin: dia(9), hora_fin: '11:05', desde: 'GDL', hasta: 'CUN', direccion: 'Aeropuerto de Guadalajara, terminal 1', indicaciones: 'Incluye una maleta documentada de 23 kg por persona.' },
+    { reserva_id: r[2].id, tipo: 'traslado', titulo: 'Traslado al hotel', fecha: dia(9), hora: '12:00', desde: 'Aeropuerto de Cancún', hasta: 'Hotel Playa Coral', direccion: 'Salida de la terminal 3, módulo de Traslados Caribe', telefono: '998 000 2030', indicaciones: 'El chofer lleva un letrero con tu apellido.' },
+    { reserva_id: r[1].id, tipo: 'hotel', titulo: 'Hotel Playa Coral', fecha: dia(9), hora: '15:00', fecha_fin: dia(14), hora_fin: '12:00', direccion: 'Zona Hotelera, Cancún, Quintana Roo', telefono: '998 000 7151', indicaciones: 'Todo incluido. Habitación familiar.' },
+    { tipo: 'tour', titulo: 'Paseo a Isla Mujeres', fecha: dia(11), hora: '08:30', hora_fin: '17:00', direccion: 'Lobby del hotel', indicaciones: 'Lleva traje de baño, toalla y efectivo para propinas.' },
+    { tipo: 'tour', titulo: 'Clase de esnórquel', pasajero_id: van[1].pasajero_id, fecha: dia(12), hora: '10:00', hora_fin: '11:30', direccion: 'Playa del hotel, módulo de actividades' },
+    { reserva_id: r[2].id, tipo: 'traslado', titulo: 'Traslado al aeropuerto', fecha: dia(14), hora: '14:00', desde: 'Hotel Playa Coral', hasta: 'Aeropuerto de Cancún', direccion: 'Entrada principal del hotel', telefono: '998 000 2030' },
+    { reserva_id: r[0].id, tipo: 'vuelo', titulo: 'Vuelos Nube', fecha: dia(14), hora: '17:40', desde: 'CUN', hasta: 'GDL' },
+    { reserva_id: r[3].id, tipo: 'seguro', titulo: 'Seguro de viaje nacional', numero: 'SV-0048812', telefono: '800 000 0000', fecha: dia(9), fecha_fin: dia(14) }
+  ].forEach(function (p) { p.id = id(); p.expediente_id = e.id; p.creado_en = creado; t.itinerario.push(p); });
 }
 
 // ===== Pantallas (HTML) =====
@@ -1303,6 +1454,31 @@ var INTERFAZ_ = [
   ".papel h2 { font-size: 23px; margin-bottom: 10px; }",
   ".datos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }",
   "",
+  "/* Itinerario del viajero */",
+  ".hoja-publica { background: var(--menta); min-height: 100vh; padding: 0 0 40px; }",
+  ".barra-viajero { max-width: 800px; margin: 0 auto; padding: 14px 0; display: flex; justify-content: space-between; align-items: center; gap: 14px; }",
+  ".viajero dl { display: flex; flex-wrap: wrap; gap: 8px 30px; margin: 10px 0 0; } .viajero dl.resumen { display: grid; margin: 12px 0 28px; }",
+  ".viajero .resumen dt + dd .menor { font-weight: 400; }",
+  ".dia { border-top: 4px solid var(--c); padding: 12px 0 6px; margin-bottom: 14px; }",
+  ".dia > header { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; margin-bottom: 12px; break-after: avoid; } .dia h3 { font-size: 21px; } .dia > header span { font-weight: 600; color: var(--c); white-space: nowrap; }",
+  ".dia.es-hoy > header span { background: var(--c); color: #fff; border-radius: 4px; padding: 1px 10px; }",
+  ".dia ol { list-style: none; margin: 0; padding: 0; }",
+  ".dia li { display: grid; grid-template-columns: 74px 26px minmax(0, 1fr); gap: 14px; padding: 0 0 20px; break-inside: avoid; overflow-wrap: anywhere; }",
+  ".dia time { font: 700 20px/1.25 var(--titulo); font-variant-numeric: tabular-nums; } .dia time .menor { font: 400 14px/1.3 Asap, sans-serif; }",
+  ".dia li { align-items: start; } .dia .redondo { color: var(--c); } .dia h4 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3; }",
+  ".donde { margin-top: 8px; } .indica { margin-top: 8px; white-space: pre-line; color: var(--gris); }",
+  ".clave-res { font-weight: 700; letter-spacing: .04em; }",
+  ".pase { display: flex; align-items: center; gap: 22px; margin: 8px 0 2px; } .pase svg { width: 26px; height: 26px; color: var(--c); flex: none; } .pase > div { min-width: 0; }",
+  ".pase b { display: block; font: 800 27px/1.1 var(--titulo); } .pase span { font-weight: 600; } .pase small { margin-left: 6px; font-weight: 400; font-size: 14px; color: var(--suave); }",
+  ".libre { color: var(--gris); padding: 2px 0 16px 114px; }",
+  ".bloque { margin-top: 30px; break-inside: avoid; } .bloque .serv { grid-template-columns: 26px minmax(0, 1fr); align-items: start; } .bloque ul { margin: 0; padding: 0; list-style: none; }",
+  ".llevar { columns: 2; column-gap: 30px; } .llevar li { position: relative; padding: 5px 0 5px 32px; break-inside: avoid; } .llevar li::before { content: \"\"; position: absolute; left: 0; top: 7px; width: 14px; height: 14px; border: 2px solid var(--c); border-radius: 3px; }",
+  ".consejos li { padding: 8px 0; border-top: 1px solid var(--linea); } .ayuda .boton { margin-top: 12px; }",
+  ".traer { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; background: #fff; border-radius: 6px; padding: 12px 14px; margin-bottom: 16px; }",
+  ".fecha-parte { font-size: 18px; margin: 16px 0 4px; } .partes { list-style: none; margin: 0; padding: 0; }",
+  ".partes li { display: grid; grid-template-columns: 58px 26px minmax(0, 1fr) auto; gap: 12px; padding: 11px 0; border-top: 1px solid var(--linea); align-items: start; overflow-wrap: anywhere; } .partes time { font-weight: 600; } .partes time .menor { font-weight: 400; } .partes .acciones { flex-wrap: nowrap; gap: 6px; }",
+  ".sugeridos { display: flex; flex-wrap: wrap; gap: 8px; } .sugeridos button { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--borde); background: #fff; border-radius: 5px; padding: 5px 10px; cursor: pointer; font-size: 14px; } .sugeridos button:hover { border-color: var(--berenjena); } .sugeridos svg { width: 14px; height: 14px; }",
+  ".enlace { padding: 8px 0 16px; } .enlace input.suelto { display: block; width: 100%; height: 40px; text-overflow: ellipsis; font-size: 14px; color: var(--gris); margin-bottom: 10px; }",
   "@media (max-width: 1120px) {",
   "  .r2, .r32 { grid-template-columns: minmax(0, 1fr); } .columnas { grid-template-columns: repeat(4, 240px); overflow-x: auto; }",
   "  .menu { grid-column: 1 / -1; overflow-x: auto; margin-left: 0; } .cabeza { position: static; } .cabeza { grid-template-columns: minmax(0, 1fr) auto; } .yo { grid-row: 1; grid-column: 2; } .busca { grid-row: 2; grid-column: 1; justify-self: start; } .atajos { grid-row: 2; grid-column: 2; padding: 0; } .menu { grid-row: 3; }",
@@ -1336,6 +1512,8 @@ var INTERFAZ_ = [
   "  .panel-titulo { display: block; font: 700 21px/1.2 var(--titulo); padding: 14px 16px 4px; } .panel-fecha .panel-titulo { padding: 6px 4px 6px; }",
   "  .panel-lista ul { max-height: none; flex: 1; } .panel li { padding: 13px 10px; } .panel-busca input, .ctl .elige, .ctl .fecha, .ctl .monto { font-size: 16px; }",
   "  .dias button { height: 46px; } .marca svg { width: 34px; height: 34px; } .periodo .empuja { margin: 0; }",
+  "  .barra-viajero { padding: 12px 16px; } .dia li { grid-template-columns: 26px minmax(0, 1fr); gap: 4px 12px; } .dia time { grid-column: 2; grid-row: 1; } .dia .redondo { grid-row: 1; } .dia li > div { grid-column: 2; } .libre { padding-left: 38px; } .llevar { columns: 1; } .pase { gap: 14px; } .pase b { font-size: 23px; }",
+  "  .partes li { grid-template-columns: 26px minmax(0, 1fr); gap: 2px 12px; } .partes time { grid-column: 2; grid-row: 1; } .partes .redondo { grid-row: 1; } .partes li > div { grid-column: 2; }",
   "  .barras .col { width: 16px; } .provs { grid-template-columns: minmax(0, 1fr); }",
   "}",
   "@media print {",
@@ -1343,7 +1521,7 @@ var INTERFAZ_ = [
   "  .cabeza, .no-imprimir, #globo, .aviso, #trabajando, #tip { display: none !important; }",
   "  .contenido { padding: 0; } .papel { box-shadow: none; max-width: none; }",
   "  .papel .logo { max-height: 72px; } .papel .portada { height: 215px; } .papel .cab { padding-top: 20px; } .papel .int { padding-bottom: 0; } .papel dl { margin-bottom: 18px; } .papel .notas { margin-top: 20px; }",
-  "  #app { min-height: 0; }",
+  "  #app { min-height: 0; } .hoja-publica { background: none; padding: 0; min-height: 0; } .viajero .portada { height: 170px; } .dia li { padding-bottom: 14px; } .dia { margin-bottom: 8px; } .bloque { margin-top: 20px; }",
   "}",
   "</style>",
   "</head>",
@@ -1396,6 +1574,8 @@ var INTERFAZ_ = [
   "",
   "/** Nombre, logo y colores; doGet los escribe aquí. */",
   "var MARCA = /*marca*/null;",
+  "/** Solo cuando se abre el enlace de un viajero: su itinerario, y ningún otro dato del sistema. */",
+  "var VIAJERO = /*viajero*/null;",
   "",
   "// ===== Datos en memoria y cálculos =====",
   "var DB = {}, YO = null, INFO = {}, indices = {};",
@@ -1408,7 +1588,7 @@ var INTERFAZ_ = [
   "function nombreDe(t, id) { var x = uno(t, id); return x ? x.nombre : ''; }",
   "",
   "function recibir(r) {",
-  "  DB = r.datos; indices = {}; INFO = { propietario: r.propietario, hoja: r.hoja, ejemplo: r.ejemplo };",
+  "  DB = r.datos; indices = {}; INFO = { propietario: r.propietario, hoja: r.hoja, direccion: r.direccion, ejemplo: r.ejemplo };",
   "  YO = uno('perfiles', r.perfil_id);",
   "}",
   "function aplicar(cambios) {",
@@ -1883,7 +2063,7 @@ var INTERFAZ_ = [
   "        td('<input' + a + 'name=\"costo\" aria-label=\"Costo\" type=\"number\" step=\"0.01\" min=\"0\" required value=\"' + r.costo + '\" style=\"min-width:68px\">') + td('<input' + a + 'name=\"fecha_servicio\" aria-label=\"Fecha del servicio\" type=\"date\" value=\"' + esc(r.fecha_servicio) + '\">') +",
   "        td('<input' + a + 'name=\"fecha_limite_pago\" aria-label=\"Límite de pago\" type=\"date\" class=\"' + (vencida ? 'rojo' : '') + '\" value=\"' + esc(r.fecha_limite_pago) + '\">') + td(r.saldo > 0 ? dinero(r.saldo) : '<span class=\"verde\">Pagado</span>', 'num') + td(formaFila(f, 'editarReserva', r)) + '</tr>';",
   "    });",
-  "    var html = boleto(e, 'Expediente ' + esc(e.folio) + ' ' + insignia('estado_expediente', e.estado), contacto(cl) + (e.cotizacion_id ? ir('cotizacion/' + e.cotizacion_id, 'Ver cotización', 'boton sec') : ''), 1);",
+  "    var html = boleto(e, 'Expediente ' + esc(e.folio) + ' ' + insignia('estado_expediente', e.estado), ir('itinerario/' + id, icono('tour') + 'Itinerario', 'boton sec') + contacto(cl) + (e.cotizacion_id ? ir('cotizacion/' + e.cotizacion_id, 'Ver cotización', 'boton sec') : ''), 1);",
   "    html += '<div class=\"cifras\">' + cifra('Total de la venta', dinero(e.total), 'Vendió ' + esc(nombreDe('perfiles', e.asesor_id) || 'sin asesor')) + cifra('Pagado por el cliente', dinero(e.pagado), pista(pct(e.pagado, e.total))) + cifra('Debe el cliente', dinero(e.saldo), e.saldo > 0 ? 'de ' + dinero(e.total) : 'Viaje liquidado', '', e.saldo > 0 ? 'ambar' : '') +",
   "      cifra('Utilidad estimada', dinero(e.utilidad), 'Proveedores: ' + dinero(e.pagadoProv) + ' de ' + dinero(e.costo)) + '</div>';",
   "    html += tarjeta('Reservas con proveedores', tablaHtml(['Servicio', 'Proveedor', 'Localizador', 'Estado', '>Costo', 'Fecha', 'Límite de pago', '>Por pagar', ''], filas, 'Sin reservas.', 'editable') + '<div class=\"cuerpo\"><details' + (pendientes()['res-nueva'] ? ' open' : '') + '><summary>Agregar otra reserva</summary>' +",
@@ -1897,7 +2077,7 @@ var INTERFAZ_ = [
   "      tarjeta('Pagos a proveedores', pagos(pp.sort(por('fecha')), duena && 'quitarPagoProveedor') + '<div class=\"arriba\">' + (!duena ? '<p class=\"menor\">Solo la dueña registra pagos a proveedores.</p>' : !pagables.length ? '<p class=\"menor\">No queda nada por pagar a proveedores en este viaje.</p>' :",
   "        forma('pago-proveedor', 'crearPagoProveedor', {}, 2, selector('Reserva', 'reserva_id', pagables.map(function (r) { return [r.id, r.descripcion + ' (por pagar ' + dinero(r.saldo) + ')']; }), '', undefined, 'todo', 'required') +",
   "          campo('Monto', 'monto', '', 'type=\"number\" step=\"0.01\" min=\"0.01\" inputmode=\"decimal\" required') + camposPago('') + enviar('Registrar pago a proveedor'))) + '</div>') +",
-  "      '<div class=\"rejilla\" style=\"align-content:start\">' + tarjeta('Itinerario', vivas.length ? '<ol class=\"itinerario\">' + vivas.map(function (r) { return '<li><time>' + breve(r.fecha_servicio) + '</time>' + redondo(r.tipo) + '<div><b>' + esc(r.descripcion) + '</b><div class=\"menor\">' + esc(r.proveedor || 'Sin proveedor') + (r.localizador ? ', clave ' + esc(r.localizador) : '') + '</div>' + (r.estado === 'pendiente' ? '<span class=\"ambar\">Falta confirmar</span>' : '') + '</div></li>'; }).join('') + '</ol>' : '<p class=\"vacio\">Sin servicios todavía.</p>') +",
+  "      '<div class=\"rejilla\" style=\"align-content:start\">' + tarjeta('Itinerario', '<div class=\"traer\"><span>' + (partesViaje(id).length ? 'El itinerario para los viajeros ya está empezado.' : 'Arma el itinerario que recibe cada viajero.') + '</span>' + ir('itinerario/' + id, partesViaje(id).length ? 'Abrir itinerario' : 'Preparar itinerario', 'boton') + '</div>' + (vivas.length ? '<ol class=\"itinerario\">' + vivas.map(function (r) { return '<li><time>' + breve(r.fecha_servicio) + '</time>' + redondo(r.tipo) + '<div><b>' + esc(r.descripcion) + '</b><div class=\"menor\">' + esc(r.proveedor || 'Sin proveedor') + (r.localizador ? ', clave ' + esc(r.localizador) : '') + '</div>' + (r.estado === 'pendiente' ? '<span class=\"ambar\">Falta confirmar</span>' : '') + '</div></li>'; }).join('') + '</ol>' : '<p class=\"vacio\">Sin servicios todavía.</p>')) +",
   "      tarjeta('Pasajeros', lista(de('pasajeros', 'cliente_id', e.cliente_id).sort(por('creado_en')).map(function (p) {",
   "        return '<li><div class=\"fila\"><label class=\"quien\"><input type=\"checkbox\" data-viaja=\"' + esc(p.id) + '\" data-exp=\"' + esc(id) + '\"' + (van[p.id] ? ' checked' : '') + '>' + '<b>' + esc(p.nombre) + '</b></label><span class=\"menor\">' + (p.pasaporte_numero ? 'Pasaporte ' + esc(p.pasaporte_numero) + '<br><span class=\"' + (van[p.id] && porVencer(p, e) ? 'rojo' : '') + '\">vence ' + fecha(p.pasaporte_vence) + '</span>' : 'Sin pasaporte capturado') + '</span></div></li>';",
   "      }), 'Sin pasajeros.') + '<p class=\"menor\" style=\"margin-top:10px\">Marca quién viaja. Para agregar a alguien, abre la ' + ir('cliente/' + e.cliente_id, 'ficha del cliente') + '.</p>') + '</div>' +",
@@ -2454,6 +2634,186 @@ var INTERFAZ_ = [
   "  if (q) ponerEn(f.elements.logo, '');",
   "});",
   "['input', 'change'].forEach(function (tipo) { document.addEventListener(tipo, function (ev) { if (ev.target.form && ev.target.form.id === 'marca-datos') marcaEnVivo(); }); });",
+  "// ===== Itinerario del viajero =====",
+  "// Este archivo va en el servidor y también en la pantalla: así la vista previa y el enlace muestran exactamente lo mismo.",
+  "var DIAS_DESPUES_ = 30; // el enlace deja de abrir estos días después del regreso",
+  "",
+  "/** Una parte ligada a una reserva cancelada deja de mostrarse. El localizador siempre sale de la reserva. */",
+  "function partesDe_(tabla, expediente, pasajero) {",
+  "  var res = {};",
+  "  tabla('reservas').forEach(function (r) { if (r.expediente_id === expediente) res[r.id] = r; });",
+  "  return tabla('itinerario').filter(function (p) {",
+  "    var r = p.reserva_id && res[p.reserva_id];",
+  "    return p.expediente_id === expediente && !(r && r.estado === 'cancelada') && (pasajero === undefined || !p.pasajero_id || p.pasajero_id === pasajero);",
+  "  }).sort(function (a, b) {",
+  "    var x = (a.fecha || '9999') + (a.hora || '99'), y = (b.fecha || '9999') + (b.hora || '99');",
+  "    return x < y ? -1 : x > y ? 1 : 0;",
+  "  });",
+  "}",
+  "",
+  "/** Todo lo que recibe un viajero, y nada más: sin precios, sin notas internas y sin datos de los demás pasajeros. */",
+  "function paqueteItinerario_(tabla, lugar) {",
+  "  var uno = function (t, id) { return tabla(t).filter(function (x) { return x.id === id; })[0]; };",
+  "  var e = uno('expedientes', lugar.expediente_id), p = uno('pasajeros', lugar.pasajero_id);",
+  "  if (!e || !p) return null;",
+  "  return {",
+  "    viajero: p.nombre, folio: e.folio, destino: e.destino, fecha_inicio: e.fecha_inicio, fecha_fin: e.fecha_fin, documentos: e.documentos, recomendaciones: e.recomendaciones,",
+  "    partes: partesDe_(tabla, e.id, p.id).map(function (x) {",
+  "      var r = x.reserva_id && uno('reservas', x.reserva_id), o = { localizador: r ? r.localizador : null };",
+  "      ['tipo', 'titulo', 'numero', 'fecha', 'hora', 'fecha_fin', 'hora_fin', 'desde', 'hasta', 'direccion', 'telefono', 'indicaciones'].forEach(function (c) { o[c] = x[c]; });",
+  "      return o;",
+  "    })",
+  "  };",
+  "}",
+  "// ===== Itinerario: lo que ve el viajero y dónde lo arma la agencia =====",
+  "var PARTE = { vuelo: 'Vuelo', hotel: 'Hospedaje', traslado: 'Traslado', tour: 'Actividad', seguro: 'Seguro', otro: 'Otro' };",
+  "/** Qué se pregunta de cada tipo. inicio y fin llevan [etiqueta, fecha, hora]. */",
+  "var CAMPOS_PARTE = {",
+  "  vuelo: { titulo: 'Aerolínea', numero: 'Número de vuelo', desde: 'Sale de', hasta: 'Llega a', inicio: ['Salida', 1, 1], fin: ['Llegada', 1, 1], direccion: 'Terminal o aeropuerto', pide: ['fecha', 'hora', 'hora_fin', 'numero', 'desde', 'hasta'] },",
+  "  hotel: { titulo: 'Hotel', inicio: ['Entrada', 1, 1], fin: ['Salida', 1, 1], direccion: 'Dirección', telefono: 'Teléfono del hotel', pide: ['fecha', 'fecha_fin', 'hora', 'direccion'] },",
+  "  traslado: { titulo: 'Nombre del traslado', desde: 'Te recogen en', hasta: 'Te llevan a', inicio: ['Recogida', 1, 1], direccion: 'Punto de encuentro', telefono: 'Teléfono del transporte', pide: ['fecha', 'hora', 'direccion', 'telefono'] },",
+  "  tour: { titulo: 'Actividad', inicio: ['Empieza', 1, 1], fin: ['Termina', 0, 1], direccion: 'Punto de encuentro', telefono: 'Teléfono', pide: ['fecha', 'hora', 'direccion'] },",
+  "  seguro: { titulo: 'Seguro', numero: 'Número de póliza', inicio: ['Desde', 1, 0], fin: ['Hasta', 1, 0], telefono: 'Teléfono de asistencia', pide: ['numero', 'telefono'] },",
+  "  otro: { titulo: 'Qué es', inicio: ['Empieza', 1, 1], fin: ['Termina', 0, 1], direccion: 'Dirección', telefono: 'Teléfono', pide: ['fecha', 'hora'] }",
+  "};",
+  "var FALTA = { fecha: 'fecha', hora: 'hora', hora_fin: 'hora de llegada', fecha_fin: 'día de salida', numero: 'número', desde: 'origen', hasta: 'destino', direccion: 'dirección', telefono: 'teléfono' };",
+  "var DOCS = ['Pasaporte vigente', 'Identificación oficial', 'Visa o permiso de entrada', 'Pase de abordar', 'Póliza del seguro de viaje', 'Confirmación del hotel', 'Permiso de salida para menores'];",
+  "",
+  "function loQueFalta(p) { return CAMPOS_PARTE[p.tipo].pide.filter(function (c) { return !p[c]; }).map(function (c) { return p.tipo === 'traslado' && c === 'direccion' ? 'punto de encuentro' : FALTA[c]; }); }",
+  "function renglones(t) { return String(t || '').split('\\n').map(function (x) { return x.replace(/^\\s*[-•*]\\s+/, '').trim(); }).filter(Boolean); }",
+  "function diaLargo(f) { var p = f.split('-').map(Number), t = new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', ''); return t.charAt(0).toUpperCase() + t.slice(1); }",
+  "function mapa(d) { return '<a target=\"_blank\" rel=\"noopener\" href=\"https://www.google.com/maps/search/?api=1&amp;query=' + esc(encodeURIComponent(d)) + '\">Abrir en el mapa</a>'; }",
+  "function llamable(t) { var n = String(t).split(/ext|[\\/,;]/i)[0].replace(/[^\\d+]/g, ''); return n.length > 6 ? '<a href=\"tel:' + esc(n) + '\">' + esc(t) + '</a>' : esc(t); }",
+  "",
+  "/** Cada parte en su día. El hospedaje sale dos veces: al entrar y al salir. */",
+  "function porDias(partes) {",
+  "  var dias = {}, sin = [], pon = function (f, hora, clase, p) { (dias[f] = dias[f] || []).push({ hora: hora, clase: clase, p: p }); };",
+  "  partes.forEach(function (p) {",
+  "    if (p.tipo === 'seguro') return;",
+  "    if (!p.fecha) { sin.push({ p: p }); return; }",
+  "    pon(p.fecha, p.hora, p.tipo === 'hotel' ? 'entrada' : '', p);",
+  "    if (p.tipo === 'hotel' && p.fecha_fin && p.fecha_fin > p.fecha) pon(p.fecha_fin, p.hora_fin, 'salida', p);",
+  "  });",
+  "  return { dias: Object.keys(dias).sort().map(function (f) { return { f: f, l: dias[f].sort(function (a, b) { return (a.hora || '99') < (b.hora || '99') ? -1 : (a.hora || '99') > (b.hora || '99') ? 1 : 0; }) }; }), sin: sin };",
+  "}",
+  "",
+  "function dato(nombre, valor) { return valor ? '<div><dt>' + nombre + '</dt><dd>' + valor + '</dd></div>' : ''; }",
+  "function eventoHtml(x) {",
+  "  var p = x.p, vuelo = p.tipo === 'vuelo', sale = x.clase === 'salida';",
+  "  if (sale) return '<li>' + horaHtml(x.hora) + redondo('hotel') + '<div><h4>Salida de ' + esc(p.titulo) + '</h4></div></li>';",
+  "  var otroDia = p.fecha_fin && p.fecha_fin !== p.fecha ? '<small>' + breve(p.fecha_fin) + '</small>' : '';",
+  "  var ruta = vuelo && (p.desde || p.hasta) ? '<div class=\"pase\"><div><b>' + esc(p.desde || 'Por definir') + '</b><span>' + (p.hora || 'Hora por definir') + '</span></div>' + icono('vuelo') + '<div><b>' + esc(p.hasta || 'Por definir') + '</b><span>' + (p.hora_fin || 'Hora por definir') + otroDia + '</span></div></div>' :",
+  "    p.desde || p.hasta ? '<p>' + [p.desde && 'De ' + esc(p.desde), p.hasta && (p.desde ? 'a ' : 'A ') + esc(p.hasta)].filter(Boolean).join(' ') + '</p>' : '';",
+  "  var datos = dato(vuelo ? 'Vuelo' : 'Número', esc(p.numero)) + dato('Clave de reservación', p.localizador ? '<span class=\"clave-res\">' + esc(p.localizador) + '</span>' : '') +",
+  "    dato('Termina', p.tipo !== 'hotel' && !vuelo ? p.hora_fin : '') + dato('Te quedas hasta', p.tipo === 'hotel' && p.fecha_fin ? fecha(p.fecha_fin) : '') + dato('Teléfono', p.telefono ? llamable(p.telefono) : '');",
+  "  return '<li>' + horaHtml(x.hora) + redondo(p.tipo) + '<div><h4>' + (x.clase === 'entrada' ? 'Llegada a ' : '') + esc(p.titulo) + '</h4>' + ruta + (datos ? '<dl>' + datos + '</dl>' : '') +",
+  "    (p.direccion ? '<p class=\"donde\">' + esc(p.direccion) + '<span class=\"no-imprimir\"><br>' + mapa(p.direccion) + '</span></p>' : '') + (p.indicaciones ? '<p class=\"indica\">' + esc(p.indicaciones) + '</p>' : '') + '</div></li>';",
+  "}",
+  "function horaHtml(h) { return '<time>' + (h || '<span class=\"menor\">Hora por definir</span>') + '</time>'; }",
+  "",
+  "/** La hoja del viajero. d es lo que arma paqueteItinerario_ en itinerario.js. */",
+  "function hojaViajero(d, a) {",
+  "  var g = porDias(d.partes), h = hoy(), ini = d.fecha_inicio || (g.dias[0] || {}).f, seguros = d.partes.filter(function (p) { return p.tipo === 'seguro'; });",
+  "  var cuarto = function (f) { return d.partes.filter(function (p) { return p.tipo === 'hotel' && p.fecha && p.fecha <= f && p.fecha_fin > f; }).map(function (p) { return p.titulo; })[0]; };",
+  "  var faltan = d.fecha_inicio ? dias(h, d.fecha_inicio) : null, noches = d.fecha_inicio && d.fecha_fin ? dias(d.fecha_inicio, d.fecha_fin) : 0;",
+  "  var cuenta = faltan == null ? '' : faltan > 1 ? 'Faltan ' + faltan + ' días' : faltan === 1 ? 'Sales mañana' : faltan === 0 ? 'Sales hoy' : d.fecha_fin && d.fecha_fin >= h ? 'Ya estás de viaje' : '';",
+  "  var cuerpo = g.dias.map(function (x, i) {",
+  "    var antes = i && g.dias[i - 1].f, hueco = antes ? dias(antes, x.f) - 1 : 0, libre = '';",
+  "    if (hueco > 0) { var c = cuarto(masDias(antes, 1)); libre = '<p class=\"libre\">' + (hueco === 1 ? breve(masDias(antes, 1)) : breve(masDias(antes, 1)) + ' al ' + breve(masDias(x.f, -1))) + ': ' + (hueco === 1 ? 'día libre' : 'días libres') + (c ? ', te hospedas en ' + esc(c) : '') + '</p>'; }",
+  "    var n = ini ? dias(ini, x.f) + 1 : 0;",
+  "    return libre + '<section class=\"dia' + (x.f === h ? ' es-hoy' : '') + '\"><header><h3>' + diaLargo(x.f) + '</h3><span>' + (x.f === h ? 'Hoy' : n > 0 ? 'Día ' + n : '') + '</span></header><ol>' + x.l.map(eventoHtml).join('') + '</ol></section>';",
+  "  }).join('') + (g.sin.length ? '<section class=\"dia\"><header><h3>Fecha por definir</h3></header><ol>' + g.sin.map(eventoHtml).join('') + '</ol></section>' : '');",
+  "  var docs = renglones(d.documentos), tips = renglones(d.recomendaciones), w = whats(a.telefono);",
+  "  return '<article class=\"papel viajero\" style=\"' + tinta(d.destino) + '\">' + membrete(a, '<strong>Itinerario de viaje</strong><div class=\"menor\">' + esc(d.folio) + '</div>') +",
+  "    '<div class=\"portada\">' + escena(d.destino) + '<h1>' + esc(d.destino) + '</h1></div><div class=\"int\"><dl class=\"resumen\">' + dato('Viajero', esc(d.viajero)) + dato('Salida', d.fecha_inicio ? fecha(d.fecha_inicio) : 'Por definir') + dato('Regreso', d.fecha_fin ? fecha(d.fecha_fin) + (noches > 0 ? '<div class=\"menor\">' + plural(noches, 'noche', 'noches') + '</div>' : '') : 'Por definir') + dato('Tu viaje', cuenta).replace('<div>', '<div class=\"no-imprimir\">') + '</dl>' +",
+  "    '<h2>Día por día</h2>' + (cuerpo || '<p class=\"vacio\">Tu agencia todavía está preparando los detalles.</p>') + (d.partes.some(function (p) { return p.tipo === 'vuelo' && p.hora; }) ? '<p class=\"menor\">Los horarios están en la hora local de cada ciudad.</p>' : '') +",
+  "    (seguros.length ? '<section class=\"bloque\"><h2>Seguro de viaje</h2>' + seguros.map(function (p) { return '<div class=\"serv\">' + redondo('seguro') + '<div><strong>' + esc(p.titulo) + '</strong><dl>' + dato('Póliza', esc(p.numero || p.localizador)) + dato('Asistencia', p.telefono ? llamable(p.telefono) : '') + dato('Vigencia', p.fecha && p.fecha_fin ? breve(p.fecha) + ' al ' + breve(p.fecha_fin) : '') + '</dl>' + (p.indicaciones ? '<p class=\"indica\">' + esc(p.indicaciones) + '</p>' : '') + '</div></div>'; }).join('') + '</section>' : '') +",
+  "    (docs.length ? '<section class=\"bloque\"><h2>Documentos que debes llevar</h2><ul class=\"llevar\">' + docs.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>' : '') +",
+  "    (tips.length ? '<section class=\"bloque\"><h2>Recomendaciones</h2><ul class=\"consejos\">' + tips.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>' : '') +",
+  "    (a.telefono || a.correo ? '<section class=\"bloque ayuda\"><h2>¿Necesitas ayuda?</h2><p>Escribe o llama a ' + esc(a.nombre) + '.</p><p>' + [a.telefono && llamable(a.telefono), a.correo && esc(a.correo)].filter(Boolean).join('<br>') + '</p>' + (w ? '<a class=\"boton no-imprimir\" target=\"_blank\" rel=\"noopener\" href=\"' + w + '\">' + icono('chat') + 'WhatsApp</a>' : '') + '</section>' : '') + '</div></article>';",
+  "}",
+  "function nombrePdf(d) { return 'Itinerario ' + d.destino.split(/[,:(]/)[0].trim() + ', ' + d.viajero; }",
+  "",
+  "/** Página que abre el enlace. Aquí no arranca el sistema ni se pide sesión. */",
+  "function abrirViajero() {",
+  "  var d = VIAJERO, a = Object.assign({ nombre: 'Tu agencia de viajes' }, MARCA || {}, d.agencia || {});",
+  "  aplicarMarca(a);",
+  "  if (d.cerrado) {",
+  "    $('#app').innerHTML = '<main class=\"entrada\"><div class=\"vista\">' + escena('') + '</div><div class=\"cuerpo\">' + logoHtml(a) + '<h1>' + (d.fallo ? 'No se pudo abrir tu itinerario' : 'Este enlace ya no está disponible') + '</h1><p>' + (d.fallo ? 'Intenta de nuevo en un momento.' : 'Pide a ' + esc(a.nombre) + ' el enlace más reciente de tu viaje.') + '</p><p>' + [a.telefono && llamable(a.telefono), a.correo && esc(a.correo)].filter(Boolean).join('<br>') + '</p></div></main>';",
+  "    return;",
+  "  }",
+  "  $('#app').innerHTML = '<main class=\"hoja-publica\"><div class=\"no-imprimir barra-viajero\"><span>Guárdalo para tenerlo sin internet.</span><button type=\"button\" class=\"boton\" data-imprimir=\"' + esc(nombrePdf(d)) + '\">Guardar PDF</button></div>' + hojaViajero(d, a) + '</main>';",
+  "}",
+  "",
+  "// ===== Lado de la agencia =====",
+  "function partesViaje(id) { return partesDe_(tabla, id); }",
+  "function enlaceDe(x) { return (INFO.direccion || 'https://script.google.com/macros/s/tu-sistema/exec') + '?i=' + x.enlace; }",
+  "function parteCorta(p) { return p.tipo === 'vuelo' ? [p.titulo, p.numero].filter(Boolean).join(' ') + (p.desde && p.hasta ? ', ' + p.desde + ' a ' + p.hasta : '') : p.titulo; }",
+  "",
+  "PANTALLAS.itinerario = function (id) {",
+  "  var e = uno('expedientes', id); if (!e) return noEsta();",
+  "  var partes = partesViaje(id), van = de('expediente_pasajeros', 'expediente_id', id), cl = uno('clientes', e.cliente_id) || {}, ligadas = {};",
+  "  tabla('itinerario').forEach(function (p) { if (p.reserva_id) ligadas[p.reserva_id] = 1; });",
+  "  var sueltas = reservasDe(id).filter(function (r) { return !ligadas[r.id]; }), viaja = {}, huecos = partes.filter(function (p) { return loQueFalta(p).length; }).length;",
+  "  van.forEach(function (x) { viaja[x.pasajero_id] = 1; });",
+  "  var fila = function (p) {",
+  "    var f = loQueFalta(p), r = p.reserva_id && uno('reservas', p.reserva_id);",
+  "    return '<li>' + (p.tipo === 'seguro' ? '<time></time>' : horaHtml(p.hora)) + redondo(p.tipo) + '<div><b>' + esc(parteCorta(p)) + '</b><div class=\"menor\">' + [p.tipo === 'hotel' && p.fecha_fin ? 'Hasta el ' + breve(p.fecha_fin) : '', r && r.localizador ? 'Clave ' + esc(r.localizador) : '', p.direccion ? esc(p.direccion) : ''].filter(Boolean).join(', ') + '</div>' +",
+  "      (p.pasajero_id ? '<div class=\"menor\">' + (viaja[p.pasajero_id] ? 'Solo para ' + esc(nombreDe('pasajeros', p.pasajero_id)) : '<span class=\"rojo\">Es para alguien que ya no viaja: nadie la ve</span>') + '</div>' : '') + (f.length ? '<div class=\"ambar\">Falta ' + f.join(', ') + '</div>' : '') + '</div>' +",
+  "      '<div class=\"acciones\">' + abre('parte/' + p.id, 'Editar', 'liga') + boton('Quitar', 'quitarParte', { id: p.id }, 'liga tenue', 'data-confirma=\"¿Quitar ' + esc(esc(parteCorta(p))) + ' del itinerario? La reserva no cambia.\"') + '</div></li>';",
+  "  };",
+  "  var dias_ = {}, orden = [];",
+  "  partes.forEach(function (p) { var k = p.fecha || ''; if (!dias_[k]) { dias_[k] = []; orden.push(k); } dias_[k].push(p); });",
+  "  var html = encabezado('Itinerario, ' + esc(e.destino), ir('expediente/' + id, 'Expediente ' + esc(e.folio)) + ', ' + rango(e), van.length ? ir('viajero/' + van[0].id, 'Ver como viajero', 'boton sec') : '');",
+  "  html += '<div class=\"cifras\">' + cifra('Partes del itinerario', partes.length, partes.length ? '' : 'Tráelas de las reservas') + cifra('Con datos por completar', huecos, huecos ? 'El viajero vería “por definir”' : partes.length ? 'Todo completo' : '', '', huecos ? 'ambar' : '') + cifra('Viajeros', van.length, 'Se eligen en el expediente') + cifra('Enlaces activos', van.filter(function (x) { return x.enlace; }).length, 'Dejan de abrir ' + DIAS_DESPUES_ + ' días después del regreso') + '</div>';",
+  "  html += '<div class=\"rejilla r32\"><div class=\"rejilla\" style=\"align-content:start\">' +",
+  "    tarjeta('Día por día', (sueltas.length ? '<div class=\"traer\"><span>' + (sueltas.length === 1 ? 'Hay 1 reserva que no está en el itinerario.' : 'Hay ' + sueltas.length + ' reservas que no están en el itinerario.') + '</span>' + boton('Traer de las reservas', 'armarItinerario', { expediente_id: id }, 'boton') + '</div>' : '') +",
+  "      (orden.map(function (k) { return '<h3 class=\"fecha-parte\">' + (k ? diaLargo(k) : 'Sin fecha') + '</h3><ol class=\"partes\">' + dias_[k].map(fila).join('') + '</ol>'; }).join('') || (sueltas.length ? '' : '<p class=\"vacio\">Agrega el primer vuelo, hotel o actividad.</p>')) +",
+  "      '<div class=\"arriba\"><p class=\"menor\">Agregar</p><div class=\"acciones\">' + Object.keys(PARTE).map(function (t) { return abre('parte/' + id + ':' + t, icono(t) + PARTE[t], 'boton sec'); }).join('') + '</div></div>') +",
+  "    tarjeta('Documentos y recomendaciones', forma('avisos-viaje', 'editarAvisosViaje', { id: id, v: e.actualizado_en }, 1,",
+  "      area('Documentos que debe llevar, uno por renglón', 'documentos', e.documentos) + '<div class=\"sugeridos todo\">' + DOCS.map(function (x) { return '<button type=\"button\" data-suma=\"' + esc(x) + '\">' + icono('mas') + esc(x) + '</button>'; }).join('') + '</div>' +",
+  "      area('Recomendaciones, una por renglón', 'recomendaciones', e.recomendaciones) + '<p class=\"menor todo\">Lo ven todos los viajeros. No escribas aquí números de pasaporte ni datos de una sola persona.</p>' + enviar('Guardar textos', 'sec'))) + '</div>' +",
+  "    '<div>' + tarjeta('Enlaces para los viajeros', '<p class=\"menor\">Cada enlace abre sin cuenta ni contraseña. Quien lo tenga puede ver ese itinerario, así que mándalo solo a su viajero.</p>' + lista(van.map(function (x) {",
+  "      var p = uno('pasajeros', x.pasajero_id) || {}, url = x.enlace && enlaceDe(x), tel = whats(cl.telefono);",
+  "      return '<li class=\"enlace\"><div class=\"fila\"><b>' + esc(p.nombre) + '</b>' + ir('viajero/' + x.id, 'Ver y guardar PDF') + '</div>' + (x.enlace ? '<input class=\"suelto\" readonly aria-label=\"Enlace de ' + esc(p.nombre) + '\" value=\"' + esc(url) + '\"><div class=\"acciones\"><button type=\"button\" class=\"boton\" data-copia=\"' + esc(url) + '\">Copiar enlace</button><a class=\"boton sec\" target=\"_blank\" rel=\"noopener\" href=\"' + (tel || 'https://wa.me/') + '?text=' + esc(encodeURIComponent('Hola, este es el itinerario de ' + p.nombre + ' para su viaje a ' + e.destino + ':\\n' + url)) + '\">' + icono('chat') + 'WhatsApp</a>' +",
+  "        boton('Desactivar', 'enlaceViajero', { id: x.id, activo: false }, 'liga tenue', 'data-confirma=\"El enlace de ' + esc(esc(p.nombre)) + ' dejará de abrir. Después puedes crear uno nuevo.\"') + '</div>' : boton('Crear enlace', 'enlaceViajero', { id: x.id, activo: true })) + '</li>';",
+  "    }), 'Marca quién viaja en el expediente.') + (e.estado === 'cancelado' ? '<p class=\"rojo\">El viaje está cancelado: los enlaces no abren.</p>' : '')) + '</div></div>';",
+  "  return html;",
+  "};",
+  "",
+  "PANTALLAS.viajero = function (id) {",
+  "  var x = uno('expediente_pasajeros', id), d = x && paqueteItinerario_(tabla, x); if (!d) return noEsta();",
+  "  return '<div class=\"no-imprimir encabezado\" style=\"max-width:800px;margin:0 auto 14px\">' + ir('itinerario/' + x.expediente_id, 'Volver al itinerario') + '<button type=\"button\" class=\"boton\" data-imprimir=\"' + esc(nombrePdf(d)) + '\">Guardar PDF</button></div>' + hojaViajero(d, marca());",
+  "};",
+  "",
+  "VENTANAS.parte = function (cual) {",
+  "  var nueva = cual.indexOf(':') >= 0, trozos = cual.split(':'), p = nueva ? { tipo: trozos[1] } : uno('itinerario', cual) || { tipo: 'otro' }, exp = nueva ? trozos[0] : p.expediente_id, c = CAMPOS_PARTE[p.tipo];",
+  "  var t = function (k, extra, clase) { return c[k] ? campo(c[k], k, p[k], extra, clase) : ''; };",
+  "  var momento = function (m, sufijo) { return m ? (m[1] ? campoFecha(m[0], 'fecha' + sufijo, p['fecha' + sufijo] || (nueva && !sufijo ? (uno('expedientes', exp) || {}).fecha_inicio : '')) : '') + (m[2] ? campo(m[1] ? 'Hora' : m[0], 'hora' + sufijo, p['hora' + sufijo], 'type=\"time\" aria-label=\"' + m[0] + ', hora\"') : '') : ''; };",
+  "  var res = reservasDe(exp).filter(function (r) { return r.tipo === p.tipo; }).map(function (r) { return [r.id, r.descripcion + (r.localizador ? ' (' + r.localizador + ')' : '')]; }), van = viajeros(exp).map(function (x) { return [x.id, x.nombre]; });",
+  "  return '<h2>' + (nueva ? 'Agregar: ' : 'Editar: ') + PARTE[p.tipo].toLowerCase() + '</h2>' + forma('parte-datos', nueva ? 'crearParte' : 'editarParte', nueva ? { expediente_id: exp, tipo: p.tipo } : { id: p.id, tipo: p.tipo, v: p.actualizado_en }, 2,",
+  "    t('titulo', 'required maxlength=\"300\"', c.numero ? '' : 'todo') + t('numero') + t('desde', p.tipo === 'vuelo' ? 'placeholder=\"GDL\"' : '') + t('hasta', p.tipo === 'vuelo' ? 'placeholder=\"CUN\"' : '') + momento(c.inicio, '') + momento(c.fin, '_fin') + t('direccion', '', 'todo') + t('telefono', 'type=\"tel\"', 'todo') + area('Indicaciones para el viajero', 'indicaciones', p.indicaciones) +",
+  "    (res.length ? selector('Reserva', 'reserva_id', res, p.reserva_id, 'Sin reserva') : '') + (van.length > 1 ? selector('Quién la ve', 'pasajero_id', van, p.pasajero_id, 'Todos los viajeros') : '') +",
+  "    '<div class=\"todo acciones\"><button type=\"button\" class=\"boton sec\" data-cerrar>Cancelar</button><button class=\"boton\">Guardar</button></div>');",
+  "};",
+  "",
+  "function copiar(texto) {",
+  "  var aMano = function () {",
+  "    var t = document.createElement('textarea'); t.value = texto; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select();",
+  "    var bien = false; try { bien = document.execCommand('copy'); } catch (e) {} t.remove(); return bien;",
+  "  };",
+  "  // Dentro de la página de Google el navegador puede negar el portapapeles moderno.",
+  "  var p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(texto).then(function () { return true; }, aMano) : Promise.resolve(aMano());",
+  "  p.then(function (bien) { globo(bien ? 'Enlace copiado' : 'No se pudo copiar. Selecciona el enlace y cópialo a mano.', !bien); });",
+  "}",
+  "document.addEventListener('click', function (ev) {",
+  "  var b = ev.target.closest('[data-copia],[data-suma]'); if (!b) return;",
+  "  if (b.dataset.copia) { if (window.DEMOSTRACION) globo('En tu sistema aquí se copia el enlace del viajero.'); else copiar(b.dataset.copia); return; }",
+  "  var t = b.form.elements.documentos;",
+  "  if (renglones(t.value).indexOf(b.dataset.suma) >= 0) return;",
+  "  t.value = t.value.replace(/\\s+$/, '') + (t.value.trim() ? '\\n' : '') + b.dataset.suma;",
+  "  t.dispatchEvent(new Event('input', { bubbles: true }));",
+  "});",
   "",
   "// ===== Dibujo y navegación =====",
   "var ruta = 'tablero', sucias = {};",
@@ -2472,7 +2832,7 @@ var INTERFAZ_ = [
   "  if (olvidar) delete sucias[olvidar];",
   "  var partes = ruta.split('/'), nombre = PANTALLAS[partes[0]] ? partes[0] : 'tablero', agencia = marca();",
   "  aplicarMarca(agencia);",
-  "  var activo = { cliente: 'clientes', 'cliente-nuevo': 'clientes', cotizacion: 'cotizaciones', 'cotizacion-nueva': 'cotizaciones', imprimir: 'cotizaciones', expediente: 'expedientes' }[nombre] || nombre;",
+  "  var activo = { cliente: 'clientes', 'cliente-nuevo': 'clientes', cotizacion: 'cotizaciones', 'cotizacion-nueva': 'cotizaciones', imprimir: 'cotizaciones', expediente: 'expedientes', itinerario: 'expedientes', viajero: 'expedientes' }[nombre] || nombre;",
   "  var menuAntes = $('.menu'), corrido = menuAntes ? menuAntes.scrollLeft : 0;",
   "  var urgentes = porHacer().filter(function (x) { return x.n === 1; }).length;",
   "  $('#app').innerHTML = '<div class=\"marco\"><header class=\"cabeza\"><div class=\"marca\">' + marcaHtml(agencia) + '</div><div class=\"busca\">' + icono('buscar') + '<input type=\"search\" id=\"hallar\" autocomplete=\"off\" aria-label=\"Buscar en todo el sistema\" placeholder=\"Buscar cliente, destino, folio o localizador\"><div class=\"hallados\" hidden></div></div>' +",
@@ -2578,7 +2938,10 @@ var INTERFAZ_ = [
   "  } else if (t.dataset.filtro) {",
   "    filtros[t.dataset.filtro] = t.dataset.valor; dibujar();",
   "  } else if (t.hasAttribute('data-imprimir')) {",
-  "    if (window.DEMOSTRACION) globo('En tu sistema aquí se abre la ventana para imprimir o guardar como PDF.'); else window.print();",
+  "    if (window.DEMOSTRACION) { globo('En tu sistema aquí se abre la ventana para imprimir o guardar como PDF.'); return; }",
+  "    // El navegador propone el título de la página como nombre del archivo.",
+  "    var titulo = document.title; if (t.dataset.imprimir) document.title = t.dataset.imprimir;",
+  "    window.print(); document.title = titulo;",
   "  } else if (t.hasAttribute('data-salir')) {",
   "    llamar('salir').catch(function () {}).then(function () { ponerToken(null); arrancar(); });",
   "  } else if (t.dataset.boton) {",
@@ -2658,7 +3021,7 @@ var INTERFAZ_ = [
   "  });",
   "}",
   "if (MARCA) aplicarMarca(MARCA);",
-  "historia.empezar(function (inicio) { if (inicio) ruta = inicio; arrancar(); });",
+  "if (VIAJERO) abrirViajero(); else historia.empezar(function (inicio) { if (inicio) ruta = inicio; arrancar(); });",
   "})();",
   "</script>",
   "</body>",

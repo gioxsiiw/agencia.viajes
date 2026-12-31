@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const leer = (r) => readFileSync(new URL(r, import.meta.url), "utf8");
 // interfaz.html dice dónde va cada parte con marcas como /*[estilos.css]*/
 const interfaz = leer("src/interfaz.html").replace(/\/\*\[([\w.]+)\]\*\//g, (_, archivo) => leer("src/" + archivo).trimEnd());
-const servidor = leer("src/servidor.js") + "\n" + leer("src/ejemplo.js");
+const servidor = ["servidor", "itinerario", "ejemplo"].map((a) => leer(`src/${a}.js`)).join("\n");
 
 const codigo = `// Archivo generado. No lo edites aquí: los cambios se hacen en apps-script/src del repositorio.\n${servidor}
 // ===== Pantallas (HTML) =====
@@ -23,7 +23,7 @@ ${seguro(leer("pruebas/google-simulado.js"))}
 ${seguro(servidor)}
 var INTERFAZ_ = '';
 var g = crearGoogle({ propietario: 'duena@example.com', visitante: 'duena@example.com' });
-var SpreadsheetApp = g.SpreadsheetApp, LockService = g.LockService, PropertiesService = g.PropertiesService, CacheService = g.CacheService, Session = g.Session, Utilities = g.Utilities, HtmlService = g.HtmlService;
+var SpreadsheetApp = g.SpreadsheetApp, LockService = g.LockService, PropertiesService = g.PropertiesService, CacheService = g.CacheService, Session = g.Session, Utilities = g.Utilities, HtmlService = g.HtmlService, ScriptApp = g.ScriptApp;
 api({ accion: 'inicio' });
 api({ accion: 'editarAgencia', datos: { nombre: 'Viajes Horizonte', telefono: '33 0000 5678', correo: 'hola@example.com' } });
 api({ accion: 'editarMiNombre', datos: { nombre: 'Laura Méndez' } });

@@ -15,7 +15,7 @@ var VUELTAS_CLAVE_ = 400;
 // Tipos de columna: t = texto (también fechas AAAA-MM-DD), n = número, b = sí/no
 var COMUN_ = { creado_en: 't', actualizado_en: 't' };
 // Al agregar columnas a TABLAS_ hay que subir este número: las hojas ya creadas las reciben en la siguiente visita.
-var ESQUEMA_ = '2';
+var ESQUEMA_ = '3';
 var TABLAS_ = {
   agencia: { id: 't', nombre: 't', telefono: 't', correo: 't', logo: 't', logo_solo: 't', color: 't', acento: 't' },
   perfiles: { id: 't', nombre: 't', correo: 't', rol: 't', activo: 'b' },
@@ -24,8 +24,9 @@ var TABLAS_ = {
   proveedores: { id: 't', nombre: 't', tipo: 't', contacto: 't', telefono: 't', correo: 't' },
   cotizaciones: { id: 't', folio: 't', cliente_id: 't', asesor_id: 't', destino: 't', fecha_inicio: 't', fecha_fin: 't', adultos: 'n', menores: 'n', estado: 't', version: 'n', cotizacion_origen_id: 't', vigencia: 't', notas: 't' },
   cotizacion_servicios: { id: 't', cotizacion_id: 't', tipo: 't', descripcion: 't', proveedor_id: 't', fecha: 't', cantidad: 'n', costo_unitario: 'n', precio_unitario: 'n', orden: 'n' },
-  expedientes: { id: 't', folio: 't', cotizacion_id: 't', cliente_id: 't', asesor_id: 't', destino: 't', fecha_inicio: 't', fecha_fin: 't', estado: 't', total: 'n', notas: 't' },
-  expediente_pasajeros: { id: 't', expediente_id: 't', pasajero_id: 't' },
+  expedientes: { id: 't', folio: 't', cotizacion_id: 't', cliente_id: 't', asesor_id: 't', destino: 't', fecha_inicio: 't', fecha_fin: 't', estado: 't', total: 'n', notas: 't', documentos: 't', recomendaciones: 't' },
+  expediente_pasajeros: { id: 't', expediente_id: 't', pasajero_id: 't', enlace: 't' },
+  itinerario: { id: 't', expediente_id: 't', reserva_id: 't', pasajero_id: 't', tipo: 't', titulo: 't', numero: 't', fecha: 't', hora: 't', fecha_fin: 't', hora_fin: 't', desde: 't', hasta: 't', direccion: 't', telefono: 't', indicaciones: 't' },
   reservas: { id: 't', expediente_id: 't', tipo: 't', descripcion: 't', proveedor_id: 't', localizador: 't', estado: 't', costo: 'n', fecha_servicio: 't', fecha_limite_pago: 't' },
   pagos_cliente: { id: 't', expediente_id: 't', monto: 'n', fecha: 't', metodo: 't', referencia: 't', registrado_por: 't' },
   pagos_proveedor: { id: 't', reserva_id: 't', monto: 'n', fecha: 't', metodo: 't', referencia: 't', registrado_por: 't' }
@@ -47,16 +48,42 @@ var OPCIONES_ = {
 
 var FAVICON_ = 'https://raw.githubusercontent.com/gioxsiiw/agencia.viajes/5452efb702af6f4572b46c285893f7648b15553c/apps-script/icono/favicon.png';
 
-function doGet() {
-  var marca = marcaPublica_();
+function doGet(e) {
+  var marca = marcaPublica_(), enlace = e && e.parameter && e.parameter.i;
+  var viajero = enlace ? itinerarioPublico_(enlace) : null;
   // La marca viaja dentro de la página para que abra ya con los colores de la agencia, también en la pantalla de entrada.
-  var html = INTERFAZ_.replace('/*marca*/null', function () { return JSON.stringify(marca).replace(/[<\u2028\u2029]/g, function (c) { return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4); }); });
+  var html = ponerDato_(ponerDato_(INTERFAZ_, '/*marca*/null', marca), '/*viajero*/null', viajero);
+  var nombre = marca && marca.nombre !== 'Mi agencia' ? marca.nombre : 'Agencia de viajes';
   var pagina = HtmlService.createHtmlOutput(html)
-    .setTitle(marca && marca.nombre !== 'Mi agencia' ? marca.nombre : 'Agencia de viajes')
+    .setTitle(viajero ? 'Itinerario de viaje, ' + nombre : nombre)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   // Google solo acepta el ícono de la pestaña como dirección pública de una imagen. Si un día no responde, el sistema abre igual.
-  try { pagina.setFaviconUrl(FAVICON_); } catch (e) {}
+  try { pagina.setFaviconUrl(FAVICON_); } catch (x) {}
   return pagina;
+}
+
+function ponerDato_(html, donde, dato) {
+  return html.replace(donde, function () { return JSON.stringify(dato).replace(/[<\u2028\u2029]/g, function (c) { return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4); }); });
+}
+
+/** Lo que abre un enlace de viajero. Un enlace equivocado, desactivado o vencido recibe siempre la misma respuesta. */
+function itinerarioPublico_(enlace) {
+  var r = { cerrado: true };
+  try {
+    if (!propiedades_().getProperty('BASE_ID')) return r;
+    CTX_ = nuevoContexto_();
+    actualizarBase_();
+    var a = buscar_('agencia', 'agencia') || {};
+    r.agencia = { telefono: a.telefono, correo: a.correo };
+    if (!/^[0-9a-f]{32}$/.test(String(enlace))) return r;
+    var lugar = donde_('expediente_pasajeros', 'enlace', String(enlace))[0], e = lugar && buscar_('expedientes', lugar.expediente_id);
+    if (!e || e.estado === 'cancelado') return r;
+    var fin = e.fecha_fin || e.fecha_inicio;
+    if (fin && fin < hoy_(-DIAS_DESPUES_)) return r;
+    var p = paqueteItinerario_(todas_, lugar);
+    if (p) { p.agencia = r.agencia; return p; }
+  } catch (x) { console.error(x && x.stack || x); r.fallo = true; }
+  return r;
 }
 
 /** Lo que cualquiera puede ver sin entrar: nombre, logo y colores. Nada más de la agencia. */
@@ -155,13 +182,14 @@ function prepararBase_() {
   });
 }
 
-/** Una versión nueva del sistema puede traer columnas nuevas: se agregan al final, sin tocar lo que ya hay. */
+/** Una versión nueva del sistema puede traer hojas o columnas nuevas: se agregan al final, sin tocar lo que ya hay. */
 function actualizarBase_() {
   var p = propiedades_();
   if (!p.getProperty('BASE_ID') || p.getProperty('ESQUEMA') === ESQUEMA_) return;
   conCandado_(function () {
     if (p.getProperty('ESQUEMA') === ESQUEMA_) return;
     Object.keys(TABLAS_).forEach(function (t) {
+      if (!libro_().getSheetByName(t)) { crearHoja_(libro_(), t); return; }
       var hoja = hoja_(t), titulos = hoja.getDataRange().getValues()[0].map(String);
       var faltan = Object.keys(TABLAS_[t]).filter(function (c) { return titulos.indexOf(c) < 0; });
       if (!faltan.length) return;
@@ -399,6 +427,8 @@ function paqueteInicial_() {
   var datos = {};
   Object.keys(TABLAS_).forEach(function (t) { datos[t] = todas_(t); });
   var r = { ok: true, perfil_id: CTX_.perfil.id, propietario: esPropietario_(), ejemplo: propiedades_().getProperty('EJEMPLO') === '1', datos: datos };
+  // La dirección del propio sistema, para armar los enlaces de los viajeros.
+  try { r.direccion = ScriptApp.getService().getUrl(); } catch (e) {}
   if (r.propietario && CTX_.perfil.rol === 'duena') r.hoja = libro_().getUrl();
   return r;
 }
@@ -426,6 +456,12 @@ function fecha_(d, campo, nombre) {
   return s;
 }
 
+function hora_(d, campo, nombre) {
+  var s = texto_(d, campo, nombre);
+  if (s && !/^([01]\d|2[0-3]):[0-5]\d$/.test(s)) falla_('Revisa la hora: ' + nombre + '.');
+  return s;
+}
+
 function numero_(d, campo, nombre, minimo, entero) {
   var bruto = String(d[campo] == null ? '' : d[campo]).replace(/,/g, '').trim();
   var n = Number(bruto);
@@ -449,7 +485,7 @@ function color_(d, campo) {
 
 function proveedor_(d) { return d.proveedor_id ? buscar_('proveedores', String(d.proveedor_id), 'el proveedor').id : null; }
 function redondear_(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
-function hoy_() { return Utilities.formatDate(new Date(), ZONA_, 'yyyy-MM-dd'); }
+function hoy_(mas) { return Utilities.formatDate(new Date(Date.now() + (mas || 0) * 864e5), ZONA_, 'yyyy-MM-dd'); }
 function suma_(lista, valor) { return redondear_(lista.reduce(function (s, x) { return s + valor(x); }, 0)); }
 
 function datosCliente_(d) {
@@ -483,6 +519,46 @@ function datosPago_(d) {
     monto: numero_(d, 'monto', 'el monto', 0.01), fecha: fecha_(d, 'fecha', 'fecha del pago') || hoy_(),
     metodo: opcion_(d, 'metodo', 'metodo_pago', 'transferencia'), referencia: texto_(d, 'referencia', 'la referencia'), registrado_por: CTX_.perfil.id
   };
+}
+
+function datosParte_(d, expediente) {
+  var r = {
+    tipo: opcion_(d, 'tipo', 'tipo_servicio', 'otro'), titulo: texto_(d, 'titulo', 'el nombre', true), numero: texto_(d, 'numero', 'el número', false, 60),
+    fecha: fecha_(d, 'fecha', 'fecha'), hora: hora_(d, 'hora', 'inicio'), fecha_fin: fecha_(d, 'fecha_fin', 'fecha final'), hora_fin: hora_(d, 'hora_fin', 'final'),
+    desde: texto_(d, 'desde', 'el origen'), hasta: texto_(d, 'hasta', 'el destino'), direccion: texto_(d, 'direccion', 'la dirección', false, 500), telefono: texto_(d, 'telefono', 'el teléfono', false, 60),
+    indicaciones: texto_(d, 'indicaciones', 'las indicaciones', false, 2000), reserva_id: null, pasajero_id: null
+  };
+  if (r.fecha && r.fecha_fin && r.fecha_fin < r.fecha) falla_('La fecha final no puede ser antes de la inicial.');
+  if (d.reserva_id) {
+    if (buscar_('reservas', d.reserva_id, 'la reserva').expediente_id !== expediente) falla_('Esa reserva es de otro viaje.');
+    r.reserva_id = d.reserva_id;
+  }
+  if (d.pasajero_id) {
+    if (!donde_('expediente_pasajeros', 'expediente_id', expediente).some(function (x) { return x.pasajero_id === d.pasajero_id; })) falla_('Esa persona no viaja en este expediente.');
+    r.pasajero_id = d.pasajero_id;
+  }
+  return r;
+}
+
+/** Convierte una reserva en partes del itinerario. Un viaje redondo da dos: la ida y el regreso. */
+function partesDeReserva_(r, e) {
+  var base = { expediente_id: e.id, reserva_id: r.id, tipo: r.tipo, titulo: r.descripcion, fecha: r.fecha_servicio }, prov = r.proveedor_id && buscar_('proveedores', r.proveedor_id);
+  var con = function (mas) { var o = {}; [base, mas].forEach(function (x) { Object.keys(x).forEach(function (k) { o[k] = x[k]; }); }); return o; };
+  if (r.tipo === 'hotel') {
+    var n = /(\d+)\s*noches?/i.exec(r.descripcion), sale = e.fecha_fin;
+    if (n && r.fecha_servicio) sale = new Date(Date.parse(r.fecha_servicio + 'T00:00:00Z') + Math.min(+n[1], 365) * 864e5).toISOString().slice(0, 10);
+    return [con({ fecha_fin: sale && r.fecha_servicio && sale < r.fecha_servicio ? null : sale })];
+  }
+  if (r.tipo !== 'vuelo' && r.tipo !== 'traslado') return [base];
+  var tramos = [], busca = /\b([A-Z]{3})\s*[-–—\/]\s*([A-Z]{3})\b/g, m, redondo = /redondo|regreso|ida y vuelta/i.test(r.descripcion);
+  while ((m = busca.exec(r.descripcion))) tramos.push([m[1], m[2]]);
+  if (tramos.length === 1 && redondo) tramos.push([tramos[0][1], tramos[0][0]]);
+  var ida = tramos[0] || [], vuelta = tramos[1] || [];
+  // Los vuelos ya dicen quién vuela; en lo demás se conserva lo que escribió la agencia.
+  var nombre = r.tipo === 'vuelo' && prov ? prov.nombre : r.descripcion;
+  if (!redondo && tramos.length < 2) return [con({ titulo: nombre, desde: ida[0], hasta: ida[1] })];
+  return [con({ titulo: r.tipo === 'vuelo' ? nombre : 'Traslado de ida', desde: ida[0], hasta: ida[1], indicaciones: r.tipo === 'vuelo' ? null : r.descripcion }),
+    con({ titulo: r.tipo === 'vuelo' ? nombre : 'Traslado de regreso', desde: vuelta[0], hasta: vuelta[1], indicaciones: r.tipo === 'vuelo' ? null : r.descripcion, fecha: e.fecha_fin })];
 }
 
 function cotizacionEditable_(id) {
@@ -614,6 +690,30 @@ var ACCIONES_ = {
     }, d.v);
   } },
 
+  armarItinerario: { hacer: function (d) {
+    var e = buscar_('expedientes', d.expediente_id, 'el expediente'), ya = {};
+    donde_('itinerario', 'expediente_id', e.id).forEach(function (p) { ya[p.reserva_id] = 1; });
+    var nuevas = [];
+    donde_('reservas', 'expediente_id', e.id).forEach(function (r) { if (r.estado !== 'cancelada' && !ya[r.id]) nuevas = nuevas.concat(partesDeReserva_(r, e)); });
+    if (!nuevas.length) falla_('Todas las reservas ya están en el itinerario.');
+    insertar_('itinerario', nuevas);
+  } },
+  crearParte: { hacer: function (d) {
+    var e = buscar_('expedientes', d.expediente_id, 'el expediente'), p = datosParte_(d, e.id);
+    p.expediente_id = e.id;
+    insertar_('itinerario', [p]);
+  } },
+  editarParte: { hacer: function (d) { editar_('itinerario', d.id, datosParte_(d, buscar_('itinerario', d.id, 'esa parte del itinerario').expediente_id), d.v); } },
+  quitarParte: { hacer: function (d) { buscar_('itinerario', d.id, 'esa parte del itinerario'); borrar_('itinerario', [d.id]); } },
+  editarAvisosViaje: { hacer: function (d) {
+    editar_('expedientes', d.id, { documentos: texto_(d, 'documentos', 'los documentos', false, 3000), recomendaciones: texto_(d, 'recomendaciones', 'las recomendaciones', false, 5000) }, d.v);
+  } },
+  /** Cada viajero tiene su enlace. Activarlo de nuevo da uno distinto: el anterior ya no abre. */
+  enlaceViajero: { hacer: function (d) {
+    buscar_('expediente_pasajeros', d.id, 'el viajero');
+    editar_('expediente_pasajeros', d.id, { enlace: d.activo ? Utilities.getUuid().replace(/-/g, '') : null });
+  } },
+
   crearPagoCliente: { hacer: function (d) {
     var p = datosPago_(d);
     p.expediente_id = buscar_('expedientes', d.expediente_id, 'el expediente').id;
@@ -693,6 +793,7 @@ var ACCIONES_ = {
       quitar('cotizacion_servicios', function (x) { return cotizaciones[x.cotizacion_id]; }),
       quitar('expedientes', function (x) { return clientes[x.cliente_id]; }, expedientes),
       quitar('expediente_pasajeros', function (x) { return expedientes[x.expediente_id]; }),
+      quitar('itinerario', function (x) { return expedientes[x.expediente_id]; }),
       quitar('reservas', function (x) { return expedientes[x.expediente_id]; }, reservas),
       quitar('pagos_cliente', function (x) { return expedientes[x.expediente_id]; }),
       quitar('pagos_proveedor', function (x) { return reservas[x.reserva_id]; })

@@ -58,6 +58,8 @@ function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
 
 /** Nombre, logo y colores; doGet los escribe aquí. */
 var MARCA = /*marca*/null;
+/** Solo cuando se abre el enlace de un viajero: su itinerario, y ningún otro dato del sistema. */
+var VIAJERO = /*viajero*/null;
 
 // ===== Datos en memoria y cálculos =====
 var DB = {}, YO = null, INFO = {}, indices = {};
@@ -70,7 +72,7 @@ function de(t, campo, id) { return tabla(t).filter(function (x) { return x[campo
 function nombreDe(t, id) { var x = uno(t, id); return x ? x.nombre : ''; }
 
 function recibir(r) {
-  DB = r.datos; indices = {}; INFO = { propietario: r.propietario, hoja: r.hoja, ejemplo: r.ejemplo };
+  DB = r.datos; indices = {}; INFO = { propietario: r.propietario, hoja: r.hoja, direccion: r.direccion, ejemplo: r.ejemplo };
   YO = uno('perfiles', r.perfil_id);
 }
 function aplicar(cambios) {
@@ -165,6 +167,8 @@ function guardar(accion, datos, formaId) {
 /*[pantallas.js]*/
 /*[controles.js]*/
 /*[marca.js]*/
+/*[itinerario.js]*/
+/*[viajero.js]*/
 
 // ===== Dibujo y navegación =====
 var ruta = 'tablero', sucias = {};
@@ -183,7 +187,7 @@ function dibujar(olvidar) {
   if (olvidar) delete sucias[olvidar];
   var partes = ruta.split('/'), nombre = PANTALLAS[partes[0]] ? partes[0] : 'tablero', agencia = marca();
   aplicarMarca(agencia);
-  var activo = { cliente: 'clientes', 'cliente-nuevo': 'clientes', cotizacion: 'cotizaciones', 'cotizacion-nueva': 'cotizaciones', imprimir: 'cotizaciones', expediente: 'expedientes' }[nombre] || nombre;
+  var activo = { cliente: 'clientes', 'cliente-nuevo': 'clientes', cotizacion: 'cotizaciones', 'cotizacion-nueva': 'cotizaciones', imprimir: 'cotizaciones', expediente: 'expedientes', itinerario: 'expedientes', viajero: 'expedientes' }[nombre] || nombre;
   var menuAntes = $('.menu'), corrido = menuAntes ? menuAntes.scrollLeft : 0;
   var urgentes = porHacer().filter(function (x) { return x.n === 1; }).length;
   $('#app').innerHTML = '<div class="marco"><header class="cabeza"><div class="marca">' + marcaHtml(agencia) + '</div><div class="busca">' + icono('buscar') + '<input type="search" id="hallar" autocomplete="off" aria-label="Buscar en todo el sistema" placeholder="Buscar cliente, destino, folio o localizador"><div class="hallados" hidden></div></div>' +
@@ -289,7 +293,10 @@ document.addEventListener('click', function (ev) {
   } else if (t.dataset.filtro) {
     filtros[t.dataset.filtro] = t.dataset.valor; dibujar();
   } else if (t.hasAttribute('data-imprimir')) {
-    if (window.DEMOSTRACION) globo('En tu sistema aquí se abre la ventana para imprimir o guardar como PDF.'); else window.print();
+    if (window.DEMOSTRACION) { globo('En tu sistema aquí se abre la ventana para imprimir o guardar como PDF.'); return; }
+    // El navegador propone el título de la página como nombre del archivo.
+    var titulo = document.title; if (t.dataset.imprimir) document.title = t.dataset.imprimir;
+    window.print(); document.title = titulo;
   } else if (t.hasAttribute('data-salir')) {
     llamar('salir').catch(function () {}).then(function () { ponerToken(null); arrancar(); });
   } else if (t.dataset.boton) {
@@ -369,7 +376,7 @@ function arrancar() {
   });
 }
 if (MARCA) aplicarMarca(MARCA);
-historia.empezar(function (inicio) { if (inicio) ruta = inicio; arrancar(); });
+if (VIAJERO) abrirViajero(); else historia.empezar(function (inicio) { if (inicio) ruta = inicio; arrancar(); });
 })();
 </script>
 </body>

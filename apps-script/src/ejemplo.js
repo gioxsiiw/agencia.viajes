@@ -6,7 +6,7 @@ function datosDeEjemplo_(asesor) {
   var dia = function (n) { return new Date(Date.UTC(base[0], base[1] - 1, base[2] + n)).toISOString().slice(0, 10); };
   var momento = function (n) { return dia(n) + 'T18:00:00.000Z'; };
   var id = function () { return 'ej-' + ('0000' + (++sec)).slice(-4); };
-  var t = { proveedores: [], clientes: [], pasajeros: [], cotizaciones: [], cotizacion_servicios: [], expedientes: [], expediente_pasajeros: [], reservas: [], pagos_cliente: [], pagos_proveedor: [] };
+  var t = { proveedores: [], clientes: [], pasajeros: [], cotizaciones: [], cotizacion_servicios: [], expedientes: [], expediente_pasajeros: [], reservas: [], itinerario: [], pagos_cliente: [], pagos_proveedor: [] };
   var prov = {}, cli = {}, pax = {};
   // Algunos cumplen años en los próximos días para que se vea el aviso de cumpleaños.
   var nacio = function (i, j) { return (1968 + (i * 7 + j * 5) % 35) + dia(j === 0 && i % 3 === 0 ? 6 + i * 2 : 60 + i * 23 + j * 41).slice(4).replace('-02-29', '-02-28'); };
@@ -159,6 +159,24 @@ function datosDeEjemplo_(asesor) {
     ['vuelo', 'Vuelo redondo GDL–NRT', 'aero', 0, 2, 32000, 36500],
     ['tour', 'Circuito Japón, 12 días', 'euro', 1, 2, 61000, 70000]
   ]);
+  itinerarioDeEjemplo_(t, dia, id, momento(-9));
   t.cotizaciones.forEach(function (c) { delete c.servicios; });
   return t;
+}
+
+/** El viaje a Cancún trae su itinerario completo. Los datos son inventados. */
+function itinerarioDeEjemplo_(t, dia, id, creado) {
+  var e = t.expedientes[0], r = t.reservas.filter(function (x) { return x.expediente_id === e.id; }), van = t.expediente_pasajeros.filter(function (x) { return x.expediente_id === e.id; });
+  e.documentos = 'Identificación oficial vigente\nPase de abordar\nConfirmación del hotel\nPóliza del seguro de viaje\nActa de nacimiento de los menores';
+  e.recomendaciones = 'Llega al aeropuerto dos horas antes de tu vuelo.\nUsa bloqueador biodegradable: algunos parques no permiten otro.\nEl hotel pide una tarjeta para el depósito de garantía.\nLleva repelente y zapatos para agua.';
+  van[0].enlace = Utilities.getUuid().replace(/-/g, '');
+  [{ reserva_id: r[0].id, tipo: 'vuelo', titulo: 'Vuelos Nube', numero: 'VN 2104', fecha: dia(9), hora: '07:15', fecha_fin: dia(9), hora_fin: '11:05', desde: 'GDL', hasta: 'CUN', direccion: 'Aeropuerto de Guadalajara, terminal 1', indicaciones: 'Incluye una maleta documentada de 23 kg por persona.' },
+    { reserva_id: r[2].id, tipo: 'traslado', titulo: 'Traslado al hotel', fecha: dia(9), hora: '12:00', desde: 'Aeropuerto de Cancún', hasta: 'Hotel Playa Coral', direccion: 'Salida de la terminal 3, módulo de Traslados Caribe', telefono: '998 000 2030', indicaciones: 'El chofer lleva un letrero con tu apellido.' },
+    { reserva_id: r[1].id, tipo: 'hotel', titulo: 'Hotel Playa Coral', fecha: dia(9), hora: '15:00', fecha_fin: dia(14), hora_fin: '12:00', direccion: 'Zona Hotelera, Cancún, Quintana Roo', telefono: '998 000 7151', indicaciones: 'Todo incluido. Habitación familiar.' },
+    { tipo: 'tour', titulo: 'Paseo a Isla Mujeres', fecha: dia(11), hora: '08:30', hora_fin: '17:00', direccion: 'Lobby del hotel', indicaciones: 'Lleva traje de baño, toalla y efectivo para propinas.' },
+    { tipo: 'tour', titulo: 'Clase de esnórquel', pasajero_id: van[1].pasajero_id, fecha: dia(12), hora: '10:00', hora_fin: '11:30', direccion: 'Playa del hotel, módulo de actividades' },
+    { reserva_id: r[2].id, tipo: 'traslado', titulo: 'Traslado al aeropuerto', fecha: dia(14), hora: '14:00', desde: 'Hotel Playa Coral', hasta: 'Aeropuerto de Cancún', direccion: 'Entrada principal del hotel', telefono: '998 000 2030' },
+    { reserva_id: r[0].id, tipo: 'vuelo', titulo: 'Vuelos Nube', fecha: dia(14), hora: '17:40', desde: 'CUN', hasta: 'GDL' },
+    { reserva_id: r[3].id, tipo: 'seguro', titulo: 'Seguro de viaje nacional', numero: 'SV-0048812', telefono: '800 000 0000', fecha: dia(9), fecha_fin: dia(14) }
+  ].forEach(function (p) { p.id = id(); p.expediente_id = e.id; p.creado_en = creado; t.itinerario.push(p); });
 }
